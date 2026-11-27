@@ -78,7 +78,7 @@ def main():
     )
 
     rf = RandomForestRegressor(
-        n_estimators=200,
+        n_estimators=100,
         max_depth=24,
         min_samples_leaf=2,
         max_features=0.7,
@@ -133,7 +133,7 @@ def main():
                             ("hgb", clone(hgb)),
                         ],
                         final_estimator=Ridge(alpha=1.0),
-                        n_splits=5,
+                        n_splits=3,
                     ),
                 ),
             ]
