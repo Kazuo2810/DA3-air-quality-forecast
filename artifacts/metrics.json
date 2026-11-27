@@ -1,0 +1,32 @@
+{
+  "selected_model": "voting",
+  "validation": [
+    {
+      "model": "voting",
+      "mae": 8.682410727725687,
+      "rmse": 17.444353698786045,
+      "r2": 0.9274051264419845
+    },
+    {
+      "model": "stacking",
+      "mae": 8.640706862919354,
+      "rmse": 17.470137222126258,
+      "r2": 0.9271903710070988
+    },
+    {
+      "model": "random_forest",
+      "mae": 8.710614814648924,
+      "rmse": 17.4798041999668,
+      "r2": 0.9271097713190628
+    }
+  ],
+  "test": {
+    "model": "voting",
+    "mae": 10.884282997085808,
+    "rmse": 22.03933149761904,
+    "r2": 0.9506327821874144
+  },
+  "target": "PM2.5 at t+1 hour",
+  "horizon_hours": 1,
+  "dataset": "UCI Beijing Multi-Site Air Quality (12 stations)"
+}
