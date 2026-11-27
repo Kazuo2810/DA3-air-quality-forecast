@@ -101,6 +101,15 @@ jobs:
           print("All model artifacts validated.")
           PY
 
+      - name: Check model artifact size
+        run: |
+          size=$(stat -c%s artifacts/model.joblib)
+          echo "Model artifact size: $((size / 1024 / 1024)) MB"
+          if [ "$size" -ge 90000000 ]; then
+            echo "::error::Model artifact is too large for a normal GitHub repository push (90 MB safety limit)."
+            exit 1
+          fi
+
       - name: Commit trained model artifacts
         run: |
           git config user.name "github-actions[bot]"
