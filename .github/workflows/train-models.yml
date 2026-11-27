@@ -39,17 +39,67 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Download Beijing multi-site dataset
+      - name: Compile application and training modules
+        run: python -m compileall -q app training
+
+      - name: Download and validate the original UCI station dataset
         run: python training/download_dataset.py
 
-      - name: Prepare training data
+      - name: Prepare chronological training data
         run: python training/prepare_training_data.py
 
-      - name: Train Random Forest and ensemble models
+      - name: Verify prepared data
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+          path = Path("data/processed/training_features.parquet")
+          if not path.exists():
+              raise SystemExit("training_features.parquet was not created")
+          df = pd.read_parquet(path)
+          required = {"station", "source_datetime", "pm25_target"}
+          missing = required - set(df.columns)
+          if missing:
+              raise SystemExit(f"Missing required columns: {sorted(missing)}")
+          stations = df["station"].nunique()
+          if stations != 12:
+              raise SystemExit(f"Expected 12 stations, got {stations}")
+          if len(df) < 10000:
+              raise SystemExit(f"Prepared dataset unexpectedly small: {len(df)} rows")
+          print(f"Validated {len(df):,} rows across {stations} stations")
+          PY
+
+      - name: Train Random Forest, Voting and time-series Stacking models
         run: python training/train_models.py
 
-      - name: Evaluate model by station
+      - name: Evaluate selected model by station
         run: python training/evaluate.py
+
+      - name: Validate model artifacts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          import joblib
+          required = [
+              Path("artifacts/model.joblib"),
+              Path("artifacts/feature_columns.json"),
+              Path("artifacts/metrics.json"),
+              Path("artifacts/metrics_by_station.json"),
+          ]
+          missing = [str(p) for p in required if not p.is_file()]
+          if missing:
+              raise SystemExit(f"Missing artifacts: {missing}")
+          joblib.load(required[0])
+          json.loads(required[1].read_text(encoding="utf-8"))
+          json.loads(required[2].read_text(encoding="utf-8"))
+          station_metrics = json.loads(required[3].read_text(encoding="utf-8"))
+          if len(station_metrics) != 12:
+              raise SystemExit(
+                  f"Expected metrics for 12 stations, got {len(station_metrics)}"
+              )
+          print("All model artifacts validated.")
+          PY
 
       - name: Commit trained model artifacts
         run: |
