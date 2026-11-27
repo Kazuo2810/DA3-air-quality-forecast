@@ -1,11 +1,38 @@
 from pathlib import Path
-from urllib.request import urlretrieve
+from urllib.request import Request, urlopen
 from zipfile import ZipFile
-URL="https://archive.ics.uci.edu/ml/machine-learning-databases/00501/PRSA2017_Data_20130301-20170228.zip"
-ROOT=Path(__file__).resolve().parents[1];RAW=ROOT/"data"/"raw";ZIP=RAW/"beijing_air_quality.zip"
+
+# Official UCI Machine Learning Repository dataset (ID 501).
+URL = (
+    "https://archive.ics.uci.edu/static/public/501/"
+    "beijing+multi+site+air+quality+data.zip"
+)
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "data" / "raw"
+ZIP_PATH = RAW / "beijing_air_quality.zip"
+
+
 def main():
- RAW.mkdir(parents=True,exist_ok=True)
- if not ZIP.exists():print("Downloading dataset...");urlretrieve(URL,ZIP)
- with ZipFile(ZIP) as z:z.extractall(RAW)
- print("Extracted to",RAW)
-if __name__=="__main__":main()
+    RAW.mkdir(parents=True, exist_ok=True)
+
+    if not ZIP_PATH.exists():
+        print("Downloading Beijing Multi-Site Air Quality dataset from UCI...")
+        request = Request(URL, headers={"User-Agent": "DA3-air-quality-forecast/1.0"})
+        with urlopen(request, timeout=120) as response, ZIP_PATH.open("wb") as output:
+            output.write(response.read())
+
+    if not ZipFile.is_zipfile(ZIP_PATH):
+        ZIP_PATH.unlink(missing_ok=True)
+        raise RuntimeError("Downloaded file is not a valid ZIP archive.")
+
+    with ZipFile(ZIP_PATH) as archive:
+        csv_files = [name for name in archive.namelist() if name.endswith(".csv")]
+        if not csv_files:
+            raise RuntimeError("The UCI ZIP archive does not contain CSV files.")
+        archive.extractall(RAW)
+
+    print(f"Extracted {len(csv_files)} CSV files to {RAW}")
+
+
+if __name__ == "__main__":
+    main()
