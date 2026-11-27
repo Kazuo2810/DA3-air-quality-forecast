@@ -1,6 +1,6 @@
 from pathlib import Path
 from urllib.request import Request, urlopen
-from zipfile import ZipFile
+from zipfile import ZipFile, is_zipfile
 
 # Official UCI Machine Learning Repository dataset (ID 501).
 URL = (
@@ -21,12 +21,12 @@ def main():
         with urlopen(request, timeout=120) as response, ZIP_PATH.open("wb") as output:
             output.write(response.read())
 
-    if not ZipFile.is_zipfile(ZIP_PATH):
+    if not is_zipfile(ZIP_PATH):
         ZIP_PATH.unlink(missing_ok=True)
         raise RuntimeError("Downloaded file is not a valid ZIP archive.")
 
     with ZipFile(ZIP_PATH) as archive:
-        csv_files = [name for name in archive.namelist() if name.endswith(".csv")]
+        csv_files = [name for name in archive.namelist() if name.lower().endswith(".csv")]
         if not csv_files:
             raise RuntimeError("The UCI ZIP archive does not contain CSV files.")
         archive.extractall(RAW)
