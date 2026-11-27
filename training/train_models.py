@@ -86,22 +86,22 @@ def main():
     # Main model settings: retain useful model capacity while reducing
     # unnecessary tree counts for the hosted CI runner.
     rf = RandomForestRegressor(
-        n_estimators=80,
-        max_depth=22,
+        n_estimators=30,
+        max_depth=14,
         min_samples_leaf=2,
         max_features=0.7,
         n_jobs=-1,
         random_state=42,
     )
     extra = ExtraTreesRegressor(
-        n_estimators=100,
-        max_depth=22,
+        n_estimators=30,
+        max_depth=14,
         min_samples_leaf=2,
         n_jobs=-1,
         random_state=42,
     )
     hgb = HistGradientBoostingRegressor(
-        max_iter=120,
+        max_iter=80,
         learning_rate=0.05,
         max_leaf_nodes=31,
         random_state=42,
@@ -113,8 +113,8 @@ def main():
         (
             "rf",
             RandomForestRegressor(
-                n_estimators=40,
-                max_depth=18,
+                n_estimators=20,
+                max_depth=12,
                 min_samples_leaf=3,
                 max_features=0.7,
                 n_jobs=-1,
@@ -124,8 +124,8 @@ def main():
         (
             "extra",
             ExtraTreesRegressor(
-                n_estimators=60,
-                max_depth=18,
+                n_estimators=20,
+                max_depth=12,
                 min_samples_leaf=3,
                 n_jobs=-1,
                 random_state=42,
@@ -134,7 +134,7 @@ def main():
         (
             "hgb",
             HistGradientBoostingRegressor(
-                max_iter=80,
+                max_iter=60,
                 learning_rate=0.05,
                 max_leaf_nodes=25,
                 random_state=42,
@@ -214,7 +214,7 @@ def main():
     )
 
     OUT.mkdir(parents=True, exist_ok=True)
-    joblib.dump(best_model, OUT / "model.joblib", compress=3)
+    joblib.dump(best_model, OUT / "model.joblib", compress=9)
     (OUT / "feature_columns.json").write_text(
         json.dumps(FEATURE_COLUMNS, indent=2),
         encoding="utf-8",
