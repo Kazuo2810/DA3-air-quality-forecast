@@ -4,6 +4,7 @@ import sys
 
 import joblib
 import pandas as pd
+from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.pipeline import Pipeline
@@ -12,10 +13,8 @@ from sklearn.ensemble import (
     ExtraTreesRegressor,
     HistGradientBoostingRegressor,
     VotingRegressor,
-    StackingRegressor,
 )
 from sklearn.linear_model import Ridge
-from sklearn.model_selection import TimeSeriesSplit
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +22,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.feature_builder import FEATURE_COLUMNS
+from app.stacking import TimeSeriesStackingRegressor
 
 DATA = ROOT / "data" / "processed" / "training_features.parquet"
 OUT = ROOT / "artifacts"
@@ -63,6 +63,9 @@ def main():
             "Check the dataset timestamps."
         )
 
+    numeric_columns = [
+        column for column in FEATURE_COLUMNS if column != "station"
+    ]
     preprocessor = ColumnTransformer(
         [
             (
@@ -70,50 +73,47 @@ def main():
                 OneHotEncoder(handle_unknown="ignore", sparse_output=False),
                 ["station"],
             ),
-            (
-                "numeric",
-                "passthrough",
-                [column for column in FEATURE_COLUMNS if column != "station"],
-            ),
+            ("numeric", "passthrough", numeric_columns),
         ]
     )
 
-    random_forest = RandomForestRegressor(
-        n_estimators=300,
+    rf = RandomForestRegressor(
+        n_estimators=200,
         max_depth=24,
         min_samples_leaf=2,
         max_features=0.7,
         n_jobs=-1,
         random_state=42,
     )
-    extra_trees = ExtraTreesRegressor(
-        n_estimators=300,
+    extra = ExtraTreesRegressor(
+        n_estimators=200,
         max_depth=24,
         min_samples_leaf=2,
         n_jobs=-1,
         random_state=42,
     )
-    hist_gradient = HistGradientBoostingRegressor(
-        max_iter=300,
+    hgb = HistGradientBoostingRegressor(
+        max_iter=200,
         learning_rate=0.05,
         max_leaf_nodes=31,
         random_state=42,
     )
 
+    # Each pipeline gets its own preprocessor instance.
     models = {
         "random_forest": Pipeline(
-            [("prep", preprocessor), ("model", random_forest)]
+            [("prep", clone(preprocessor)), ("model", clone(rf))]
         ),
         "voting": Pipeline(
             [
-                ("prep", preprocessor),
+                ("prep", clone(preprocessor)),
                 (
                     "model",
                     VotingRegressor(
                         [
-                            ("rf", random_forest),
-                            ("extra", extra_trees),
-                            ("hgb", hist_gradient),
+                            ("rf", clone(rf)),
+                            ("extra", clone(extra)),
+                            ("hgb", clone(hgb)),
                         ],
                         weights=[0.4, 0.35, 0.25],
                         n_jobs=-1,
@@ -123,18 +123,17 @@ def main():
         ),
         "stacking": Pipeline(
             [
-                ("prep", preprocessor),
+                ("prep", clone(preprocessor)),
                 (
                     "model",
-                    StackingRegressor(
-                        [
-                            ("rf", random_forest),
-                            ("extra", extra_trees),
-                            ("hgb", hist_gradient),
+                    TimeSeriesStackingRegressor(
+                        estimators=[
+                            ("rf", clone(rf)),
+                            ("extra", clone(extra)),
+                            ("hgb", clone(hgb)),
                         ],
-                        final_estimator=Ridge(alpha=1),
-                        cv=TimeSeriesSplit(5),
-                        n_jobs=-1,
+                        final_estimator=Ridge(alpha=1.0),
+                        n_splits=5,
                     ),
                 ),
             ]
@@ -180,6 +179,7 @@ def main():
         "test": test_metrics,
         "target": "PM2.5 at t+1 hour",
         "horizon_hours": 1,
+        "dataset": "UCI Beijing Multi-Site Air Quality (12 stations)",
     }
     (OUT / "metrics.json").write_text(
         json.dumps(metrics, indent=2),
