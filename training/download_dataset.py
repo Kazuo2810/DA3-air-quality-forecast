@@ -2,56 +2,85 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from zipfile import ZipFile, is_zipfile
 
-# Original UCI archive containing the 12 station-level PRSA_Data CSV files.
+# UCI's current dataset bundle. It contains the original PRSA station-data ZIP.
 URL = (
-    "https://archive.ics.uci.edu/machine-learning-databases/00501/"
-    "PRSA2017_Data_20130301-20170228.zip"
+    "https://archive.ics.uci.edu/static/public/501/"
+    "beijing+multi+site+air+quality+data.zip"
 )
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
-ZIP_PATH = RAW / "beijing_air_quality.zip"
+BUNDLE = RAW / "uci_beijing_dataset.zip"
+
+
+def safe_extract(archive: ZipFile, destination: Path) -> None:
+    root = destination.resolve()
+    for member in archive.infolist():
+        target = (destination / member.filename).resolve()
+        if target != root and root not in target.parents:
+            raise RuntimeError(f"Unsafe path in dataset archive: {member.filename}")
+        archive.extract(member, destination)
 
 
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
 
-    if not ZIP_PATH.exists():
-        print("Downloading the original Beijing Multi-Site dataset from UCI...")
-        request = Request(URL, headers={"User-Agent": "DA3-air-quality-forecast/1.0"})
-        with urlopen(request, timeout=180) as response, ZIP_PATH.open("wb") as output:
-            output.write(response.read())
+    # Always fetch a fresh bundle so an earlier incomplete download is not reused.
+    BUNDLE.unlink(missing_ok=True)
+    request = Request(URL, headers={"User-Agent": "DA3-air-quality-forecast/1.0"})
+    print(f"Downloading UCI dataset bundle: {URL}", flush=True)
+    with urlopen(request, timeout=180) as response, BUNDLE.open("wb") as output:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            output.write(chunk)
 
-    if not is_zipfile(ZIP_PATH):
-        ZIP_PATH.unlink(missing_ok=True)
-        raise RuntimeError(
-            "UCI did not return a valid ZIP archive. "
-            "Check the dataset URL or try the download again."
-        )
+    if not is_zipfile(BUNDLE):
+        raise RuntimeError("UCI download did not return a valid ZIP file.")
 
-    with ZipFile(ZIP_PATH) as archive:
-        members = archive.namelist()
-        station_files = [
-            name for name in members
-            if Path(name).name.startswith("PRSA_Data_")
-            and name.lower().endswith(".csv")
+    # UCI's downloadable bundle is a ZIP containing the original PRSA ZIP.
+    # Extract nested ZIPs recursively until the 12 station CSVs are present.
+    pending = [BUNDLE]
+    visited = set()
+    while pending:
+        archive_path = pending.pop(0).resolve()
+        if archive_path in visited:
+            continue
+        visited.add(archive_path)
+
+        if not is_zipfile(archive_path):
+            continue
+
+        print(f"Extracting: {archive_path.name}", flush=True)
+        with ZipFile(archive_path) as archive:
+            safe_extract(archive, RAW)
+
+        nested = [
+            path for path in RAW.rglob("*.zip")
+            if path.resolve() not in visited
         ]
-        if len(station_files) < 10:
-            preview = ", ".join(Path(name).name for name in members[:20])
-            raise RuntimeError(
-                "The downloaded archive does not contain the expected 12 "
-                "PRSA_Data station CSV files. "
-                f"Found {len(station_files)} matching files. "
-                f"Archive entries: {preview}"
-            )
-        archive.extractall(RAW)
+        pending.extend(nested)
 
-    extracted = list(RAW.rglob("PRSA_Data_*.csv"))
-    if len(extracted) < 10:
+        station_files = list(RAW.rglob("PRSA_Data_*.csv"))
+        if len(station_files) >= 12:
+            break
+
+    station_files = sorted(RAW.rglob("PRSA_Data_*.csv"))
+    if len(station_files) != 12:
+        archive_names = []
+        for path in RAW.rglob("*.zip"):
+            if is_zipfile(path):
+                with ZipFile(path) as archive:
+                    archive_names.extend(archive.namelist()[:12])
         raise RuntimeError(
-            f"Expected 12 station CSV files after extraction, found {len(extracted)}."
+            "Expected exactly 12 PRSA_Data station CSV files after recursively "
+            f"extracting the UCI bundle, but found {len(station_files)}. "
+            "ZIP entries seen: " + ", ".join(archive_names[:30])
         )
 
-    print(f"Extracted {len(extracted)} station CSV files to {RAW}")
+    print(f"SUCCESS: extracted {len(station_files)} station CSV files.", flush=True)
+    for path in station_files:
+        print(f" - {path.name}", flush=True)
 
 
 if __name__ == "__main__":
