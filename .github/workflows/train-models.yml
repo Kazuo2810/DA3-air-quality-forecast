@@ -1,0 +1,64 @@
+name: Train air-quality models
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "training/**"
+      - "requirements.txt"
+      - ".github/workflows/train-models.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: train-air-quality-models
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Download Beijing multi-site dataset
+        run: python training/download_dataset.py
+
+      - name: Prepare training data
+        run: python training/prepare_training_data.py
+
+      - name: Train Random Forest and ensemble models
+        run: python training/train_models.py
+
+      - name: Evaluate model by station
+        run: python training/evaluate.py
+
+      - name: Commit trained model artifacts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f artifacts/model.joblib artifacts/feature_columns.json artifacts/metrics.json artifacts/metrics_by_station.json
+          if git diff --cached --quiet; then
+            echo "No model artifact changes to commit."
+          else
+            git commit -m "Add trained air-quality model artifacts"
+            git push
+          fi
