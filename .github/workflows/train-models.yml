@@ -15,12 +15,12 @@ permissions:
 
 concurrency:
   group: train-air-quality-models
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
