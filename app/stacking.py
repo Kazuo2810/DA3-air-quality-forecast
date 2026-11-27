@@ -9,13 +9,12 @@ from sklearn.utils.validation import check_is_fitted
 class TimeSeriesStackingRegressor(RegressorMixin, BaseEstimator):
     """Stacking regressor using expanding-window out-of-fold predictions.
 
-    Unlike sklearn's StackingRegressor with TimeSeriesSplit, this implementation
-    does not call cross_val_predict (which requires every sample to appear in
-    exactly one test fold). Early rows without out-of-fold predictions are
-    excluded from fitting the meta-estimator.
+    Early rows without out-of-fold predictions are excluded from fitting the
+    meta-estimator. This avoids cross_val_predict's requirement that every
+    sample appears in exactly one test fold.
     """
 
-    def __init__(self, estimators, final_estimator=None, n_splits=5):
+    def __init__(self, estimators, final_estimator=None, n_splits=2):
         self.estimators = estimators
         self.final_estimator = final_estimator
         self.n_splits = n_splits
@@ -30,19 +29,24 @@ class TimeSeriesStackingRegressor(RegressorMixin, BaseEstimator):
             )
 
         splitter = TimeSeriesSplit(n_splits=self.n_splits)
-        oof_rows = []
-        oof_targets = []
         oof_predictions = []
+        oof_targets = []
+        splits = list(splitter.split(X))
 
-        for train_indices, valid_indices in splitter.split(X):
+        for fold_number, (train_indices, valid_indices) in enumerate(splits, start=1):
+            print(
+                f"Stacking fold {fold_number}/{len(splits)}: "
+                f"fit={len(train_indices):,}, validate={len(valid_indices):,}",
+                flush=True,
+            )
             fold_predictions = []
-            for _, estimator in self.estimators:
+            for name, estimator in self.estimators:
+                print(f"  Fitting fold model: {name}", flush=True)
                 fold_model = clone(estimator)
                 fold_model.fit(X[train_indices], y[train_indices])
                 fold_predictions.append(
                     np.asarray(fold_model.predict(X[valid_indices])).reshape(-1)
                 )
-            oof_rows.append(valid_indices)
             oof_targets.append(y[valid_indices])
             oof_predictions.append(np.column_stack(fold_predictions))
 
@@ -51,6 +55,7 @@ class TimeSeriesStackingRegressor(RegressorMixin, BaseEstimator):
 
         self.estimators_ = []
         for name, estimator in self.estimators:
+            print(f"Fitting final stacking base model: {name}", flush=True)
             fitted = clone(estimator)
             fitted.fit(X, y)
             self.estimators_.append((name, fitted))
@@ -63,6 +68,7 @@ class TimeSeriesStackingRegressor(RegressorMixin, BaseEstimator):
 
         self.final_estimator_ = final_estimator.fit(meta_X, meta_y)
         self.n_features_in_ = X.shape[1]
+        print("Time-series stacking fit complete.", flush=True)
         return self
 
     def predict(self, X):
