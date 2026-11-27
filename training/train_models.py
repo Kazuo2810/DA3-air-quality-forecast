@@ -63,6 +63,12 @@ def main():
             "Check the dataset timestamps."
         )
 
+    print(
+        f"Data split: train={len(train):,}, "
+        f"validation={len(validation):,}, test={len(test):,}",
+        flush=True,
+    )
+
     numeric_columns = [
         column for column in FEATURE_COLUMNS if column != "station"
     ]
@@ -77,29 +83,65 @@ def main():
         ]
     )
 
+    # Main model settings: retain useful model capacity while reducing
+    # unnecessary tree counts for the hosted CI runner.
     rf = RandomForestRegressor(
-        n_estimators=100,
-        max_depth=24,
+        n_estimators=80,
+        max_depth=22,
         min_samples_leaf=2,
         max_features=0.7,
         n_jobs=-1,
         random_state=42,
     )
     extra = ExtraTreesRegressor(
-        n_estimators=200,
-        max_depth=24,
+        n_estimators=100,
+        max_depth=22,
         min_samples_leaf=2,
         n_jobs=-1,
         random_state=42,
     )
     hgb = HistGradientBoostingRegressor(
-        max_iter=200,
+        max_iter=120,
         learning_rate=0.05,
         max_leaf_nodes=31,
         random_state=42,
     )
 
-    # Each pipeline gets its own preprocessor instance.
+    # Stacking is the most expensive model because it refits base estimators
+    # on chronological folds. Use lighter base estimators and two time folds.
+    stack_estimators = [
+        (
+            "rf",
+            RandomForestRegressor(
+                n_estimators=40,
+                max_depth=18,
+                min_samples_leaf=3,
+                max_features=0.7,
+                n_jobs=-1,
+                random_state=42,
+            ),
+        ),
+        (
+            "extra",
+            ExtraTreesRegressor(
+                n_estimators=60,
+                max_depth=18,
+                min_samples_leaf=3,
+                n_jobs=-1,
+                random_state=42,
+            ),
+        ),
+        (
+            "hgb",
+            HistGradientBoostingRegressor(
+                max_iter=80,
+                learning_rate=0.05,
+                max_leaf_nodes=25,
+                random_state=42,
+            ),
+        ),
+    ]
+
     models = {
         "random_forest": Pipeline(
             [("prep", clone(preprocessor)), ("model", clone(rf))]
@@ -116,7 +158,9 @@ def main():
                             ("hgb", clone(hgb)),
                         ],
                         weights=[0.4, 0.35, 0.25],
-                        n_jobs=-1,
+                        # Avoid nested parallelism: each tree model already
+                        # uses the available CPU cores.
+                        n_jobs=1,
                     ),
                 ),
             ]
@@ -127,13 +171,9 @@ def main():
                 (
                     "model",
                     TimeSeriesStackingRegressor(
-                        estimators=[
-                            ("rf", clone(rf)),
-                            ("extra", clone(extra)),
-                            ("hgb", clone(hgb)),
-                        ],
+                        estimators=stack_estimators,
                         final_estimator=Ridge(alpha=1.0),
-                        n_splits=3,
+                        n_splits=2,
                     ),
                 ),
             ]
@@ -142,11 +182,13 @@ def main():
 
     results = []
     for name, model in models.items():
-        print(f"Training {name}...", flush=True)
+        print(f"\n=== Training {name} ===", flush=True)
         model.fit(train[FEATURE_COLUMNS], train["pm25_target"])
-        results.append(
-            score(name, model, validation[FEATURE_COLUMNS], validation["pm25_target"])
+        result = score(
+            name, model, validation[FEATURE_COLUMNS], validation["pm25_target"]
         )
+        results.append(result)
+        print(f"Validation result: {result}", flush=True)
 
     results.sort(key=lambda item: item["rmse"])
     best_name = results[0]["model"]
@@ -155,7 +197,11 @@ def main():
     train_validation = pd.concat([train, validation]).sort_values(
         ["source_datetime", "station"]
     )
-    print(f"Retraining selected model: {best_name}...", flush=True)
+    print(
+        f"\nRetraining selected model: {best_name} "
+        f"on {len(train_validation):,} rows...",
+        flush=True,
+    )
     best_model.fit(
         train_validation[FEATURE_COLUMNS],
         train_validation["pm25_target"],
