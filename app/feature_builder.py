@@ -26,7 +26,9 @@ def add_features(frame,horizon=1):
  for w in WINDOWS:
   r=past.groupby(d.station).rolling(w)
   d[f"pm25_roll_mean_{w}"]=r.mean().reset_index(level=0,drop=True);d[f"pm25_roll_std_{w}"]=r.std().reset_index(level=0,drop=True)
- d["pm25_target"]=g.pm25.shift(-horizon);return d
+ d["target_datetime"]=g.source_datetime.shift(-horizon)
+ d["pm25_target"]=g.pm25.shift(-horizon).where(d.target_datetime.eq(t+pd.Timedelta(hours=horizon)))
+ return d
 def build_latest(frame):
  d=frame.copy();d["source_datetime"]=pd.to_datetime(d.source_datetime);d=d.sort_values("source_datetime").drop_duplicates("source_datetime",keep="last")
  if len(d)<25:return None

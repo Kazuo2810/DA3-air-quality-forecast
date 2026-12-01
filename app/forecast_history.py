@@ -32,6 +32,12 @@ class ForecastHistory:
                 )
             """)
 
+            connection.execute("""
+                CREATE INDEX IF NOT EXISTS da3_forecasts_observation_idx
+                ON da3_forecasts (station, observation_time, forecast_time, model_version)
+                WHERE observed_pm25 IS NOT NULL
+            """)
+
     def save(self, forecasts):
         if not self.url or not forecasts:
             return
@@ -48,10 +54,25 @@ class ForecastHistory:
     def latest(self, station, limit):
         with self.connect() as connection:
             return connection.execute("""
-                SELECT station, forecast_time, observation_time, model_version,
-                       predicted_pm25, observed_pm25
-                FROM da3_forecasts
-                WHERE station = %s
-                ORDER BY forecast_time DESC, model_version
-                LIMIT %s
+                WITH history AS (
+                    SELECT station, forecast_time, observation_time, model_version,
+                           predicted_pm25, observed_pm25
+                    FROM da3_forecasts
+                    WHERE station = %s
+                    ORDER BY forecast_time DESC, model_version
+                    LIMIT %s
+                )
+                SELECT history.*, actual.pm25 AS actual_pm25,
+                       abs(history.predicted_pm25 - actual.pm25) AS absolute_error
+                FROM history
+                LEFT JOIN LATERAL (
+                    SELECT later.observed_pm25 AS pm25
+                    FROM da3_forecasts AS later
+                    WHERE later.station = history.station
+                      AND later.observation_time = history.forecast_time
+                      AND later.observed_pm25 IS NOT NULL
+                    ORDER BY later.forecast_time, later.model_version
+                    LIMIT 1
+                ) AS actual ON true
+                ORDER BY history.forecast_time DESC, history.model_version
             """, (station, limit)).fetchall()

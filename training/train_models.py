@@ -50,10 +50,11 @@ def main():
     )
     timestamps = pd.to_datetime(data["source_datetime"])
 
-    train = data[timestamps <= pd.Timestamp("2015-12-31 23:00")]
+    target_timestamps = pd.to_datetime(data["target_datetime"])
+    train = data[target_timestamps <= pd.Timestamp("2015-12-31 23:00")]
     validation = data[
         (timestamps > pd.Timestamp("2015-12-31 23:00"))
-        & (timestamps <= pd.Timestamp("2016-08-31 23:00"))
+        & (target_timestamps <= pd.Timestamp("2016-08-31 23:00"))
     ]
     test = data[timestamps > pd.Timestamp("2016-08-31 23:00")]
 

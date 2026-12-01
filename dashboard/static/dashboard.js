@@ -69,3 +69,62 @@ async function showStationComparison() {
  }
 }
 showStationComparison();
+
+let historyChart;
+let historyRequest = 0;
+
+async function refreshHistory() {
+ const request = ++historyRequest;
+ const station = selected;
+ const status = $("historyStatus");
+ const body = $("historyRows");
+ if (!station) {
+  historyChart?.destroy();
+  historyChart = undefined;
+  body.replaceChildren();
+  status.textContent = "Chọn một trạm để xem lịch sử.";
+  return;
+ }
+ try {
+  const {items} = await get("/api/v1/forecasts/history/" + encodeURIComponent(station) + "?limit=48");
+  if (request !== historyRequest) return;
+  body.replaceChildren();
+  const matched = items.filter(row => Number.isFinite(row.absolute_error));
+  const mae = matched.reduce((total, row) => total + row.absolute_error, 0) / matched.length;
+  status.textContent = items.length ? station + " · " + matched.length + "/" + items.length +
+   " dự báo đã có số đo cùng giờ" + (matched.length ? " · MAE " + fmt(mae) + " µg/m³" : "") :
+   "Chưa có lịch sử cho trạm " + station + ".";
+  for (const row of items) {
+   const tr = body.insertRow();
+   for (const value of [row.forecast_time.replace("T", " "), fmt(row.predicted_pm25),
+    fmt(row.actual_pm25), fmt(row.absolute_error), row.model_version]) {
+    tr.insertCell().textContent = value;
+   }
+  }
+  historyChart?.destroy();
+  historyChart = undefined;
+  if (window.Chart && items.length) {
+   const rows = [...items].reverse();
+   historyChart = new Chart($("historyChart"), {
+    type: "line",
+    data: {
+     labels: rows.map(row => row.forecast_time.replace("T", " ")),
+     datasets: [
+      {label: "Dự báo", data: rows.map(row => row.predicted_pm25), borderColor: "#147797"},
+      {label: "Thực đo", data: rows.map(row => row.actual_pm25), borderColor: "#257d52"}
+     ]
+    },
+    options: {responsive: true, maintainAspectRatio: false,
+     scales: {y: {title: {display: true, text: "PM2.5 (µg/m³)"}}}}
+   });
+  }
+ } catch {
+  if (request !== historyRequest) return;
+  historyChart?.destroy();
+  historyChart = undefined;
+  body.replaceChildren();
+  status.textContent = "Chưa tải được lịch sử dự báo.";
+ }
+}
+$("stationSelect").addEventListener("change", refreshHistory);
+setInterval(() => { if (selected) refreshHistory(); }, 10000);
