@@ -3,7 +3,7 @@ import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -12,6 +12,7 @@ from .config import *
 from .model_service import ModelService
 from .state import RealtimeState
 from .consumer import consume
+from .forecast_history import ForecastHistory
 
 
 @asynccontextmanager
@@ -23,9 +24,11 @@ async def lifespan(app):
         app.state.model = None
         app.state.model_error = str(e)
 
+    app.state.history = ForecastHistory()
+    await asyncio.to_thread(app.state.history.initialize)
     app.state.state = RealtimeState(BUFFER_HOURS)
     app.state.task = asyncio.create_task(
-        consume(app.state.state, app.state.model, FORECAST_HORIZON)
+        consume(app.state.state, app.state.model, FORECAST_HORIZON, app.state.history)
     )
     yield
 
@@ -110,6 +113,14 @@ def latest():
         "count": len(app.state.state.forecasts),
         "forecasts": list(app.state.state.forecasts.values()),
     }
+
+
+@app.get("/api/v1/forecasts/history/{station}")
+def forecast_history(station: str, limit: int = Query(48, ge=1, le=200)):
+    history = app.state.history
+    if not history.url:
+        raise HTTPException(503, "Chưa cấu hình CSDL lịch sử DA3.")
+    return {"items": history.latest(station, limit)}
 
 
 @app.get("/api/v1/forecasts/{station}")
