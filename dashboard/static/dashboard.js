@@ -37,3 +37,35 @@ function showModelMetrics(model) {
 
 async function refresh(){try{let [h,p,m]=await Promise.all([get("/health"),get("/api/v1/forecasts/latest"),get("/api/v1/model")]);all=p.forecasts||[];$("connection").textContent=h.consumer_connected?"Realtime đang kết nối":"Đang kết nối lại";$("warmup").textContent=all.length?"Đã có dự báo":"Warming up · "+h.buffer_ready_stations+" trạm đủ dữ liệu";$("modelName").textContent=m.metrics?.selected_model|| (m.loaded?"Đã nạp":"Chưa có model");$("systemStatus").textContent="Model: "+h.model_loaded+" | Consumer: "+h.consumer_connected+" | Session: "+(h.source_session_id||"--")+" | Sequence: "+(h.last_sequence??"--")+" | Lỗi: "+(h.last_error||"Không");showModelMetrics(m);let stations=[...new Set(all.map(x=>x.station))].sort();$("stationSelect").innerHTML='<option value="">Tất cả trạm</option>'+stations.map(x=>'<option>'+x+'</option>').join("");$("stationSelect").value=selected;draw(selected?all.filter(x=>x.station===selected):all)}catch(e){$("connection").textContent="API chưa phản hồi";$("warmup").textContent="Đang chờ dịch vụ: "+e.message}}
 $("stationSelect").onchange=e=>{selected=e.target.value;draw(selected?all.filter(x=>x.station===selected):all)};refresh();setInterval(refresh,5000);
+
+async function showStationComparison() {
+ const panel = $("metrics").parentElement;
+ const section = document.createElement("section");
+ section.setAttribute("aria-label", "Đánh giá theo trạm");
+ panel.append(section);
+ try {
+  const {items} = await get("/api/v1/model/station-metrics");
+  if (!items.length) return;
+  const table = document.createElement("table");
+  const isCurrent = items.every(item => item.baseline === "current_pm25");
+  table.createCaption().textContent = "Tập test theo trạm · baseline: PM2.5 " +
+   (isCurrent ? "tại giờ phát dự báo" : "ở giờ trước thời điểm phát dự báo");
+  const header = table.createTHead().insertRow();
+  for (const label of ["Trạm", "MAE mô hình", "MAE baseline", "RMSE mô hình", "RMSE baseline"]) {
+   const cell = document.createElement("th");
+   cell.scope = "col";
+   cell.textContent = label;
+   header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const item of items) {
+   const row = body.insertRow();
+   for (const value of [item.station, fmt(item.model_mae), fmt(item.baseline_mae),
+    fmt(item.model_rmse), fmt(item.baseline_rmse)]) row.insertCell().textContent = value;
+  }
+  section.append(table);
+ } catch {
+  section.textContent = "Chưa tải được kết quả đánh giá theo trạm.";
+ }
+}
+showStationComparison();

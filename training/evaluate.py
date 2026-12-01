@@ -34,13 +34,14 @@ def main():
 
     model = joblib.load(MODEL)
     test["prediction"] = model.predict(test[FEATURE_COLUMNS])
-    test["baseline"] = test["pm25_lag_1"]
+    test["baseline"] = test["pm25"]
 
     rows = []
     for station, group in test.groupby("station"):
         rows.append(
             {
                 "station": station,
+                "baseline": "current_pm25",
                 "model_mae": float(
                     mean_absolute_error(group["pm25_target"], group["prediction"])
                 ),

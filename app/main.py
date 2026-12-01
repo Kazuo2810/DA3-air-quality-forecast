@@ -1,4 +1,5 @@
 import asyncio
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -77,6 +78,14 @@ def model_info():
         "feature_count": len(m.feature_columns) if m else 0,
         "metrics": m.metrics if m else {},
     }
+
+
+@app.get("/api/v1/model/station-metrics")
+def station_metrics():
+    path = METRICS_PATH.with_name("metrics_by_station.json")
+    if not path.is_file():
+        return {"items": []}
+    return {"items": json.loads(path.read_text(encoding="utf-8"))}
 
 
 @app.get("/api/v1/status")
