@@ -2,109 +2,109 @@
   {
     "station": "Aotizhongxin",
     "baseline": "current_pm25",
-    "model_mae": 10.733669482543903,
-    "model_rmse": 20.188275649661676,
+    "model_mae": 10.705134366926936,
+    "model_rmse": 20.307659558975697,
     "baseline_mae": 11.562053879806585,
     "baseline_rmse": 22.147268379222165,
-    "r2": 0.9585576363841641
+    "r2": 0.9580660460963507
   },
   {
     "station": "Changping",
     "baseline": "current_pm25",
-    "model_mae": 10.82653865975233,
-    "model_rmse": 20.003252965183858,
+    "model_mae": 10.871268171796636,
+    "model_rmse": 20.366034844299065,
     "baseline_mae": 11.381072991020032,
     "baseline_rmse": 21.530395009829707,
-    "r2": 0.9455885173405761
+    "r2": 0.9435969913455516
   },
   {
     "station": "Dingling",
     "baseline": "current_pm25",
-    "model_mae": 11.84688438698556,
-    "model_rmse": 28.630629049205304,
+    "model_mae": 11.392060436621918,
+    "model_rmse": 26.31315842175532,
     "baseline_mae": 9.206769514160719,
     "baseline_rmse": 19.461889407368137,
-    "r2": 0.8949992297833747
+    "r2": 0.9113095893990137
   },
   {
     "station": "Dongsi",
     "baseline": "current_pm25",
-    "model_mae": 11.595321395928334,
-    "model_rmse": 23.02338564915609,
+    "model_mae": 11.61201818228013,
+    "model_rmse": 23.182487767512118,
     "baseline_mae": 12.450840432880497,
     "baseline_rmse": 25.238462072087877,
-    "r2": 0.9547249505230649
+    "r2": 0.9540970458670943
   },
   {
     "station": "Guanyuan",
     "baseline": "current_pm25",
-    "model_mae": 11.443992318237068,
-    "model_rmse": 21.833230775498382,
+    "model_mae": 11.47807037855815,
+    "model_rmse": 22.056398412524672,
     "baseline_mae": 12.220354593598895,
     "baseline_rmse": 23.658144594711718,
-    "r2": 0.9537406330723973
+    "r2": 0.9527901228297873
   },
   {
     "station": "Gucheng",
     "baseline": "current_pm25",
-    "model_mae": 11.004085913698745,
-    "model_rmse": 22.470627206887354,
+    "model_mae": 10.855900399232679,
+    "model_rmse": 22.182448924701173,
     "baseline_mae": 11.668662215058715,
     "baseline_rmse": 24.34915169197506,
-    "r2": 0.9555762702096555
+    "r2": 0.9567084027158868
   },
   {
     "station": "Huairou",
     "baseline": "current_pm25",
-    "model_mae": 8.83406048585248,
-    "model_rmse": 19.633905743494363,
+    "model_mae": 8.823270290521533,
+    "model_rmse": 19.623802288558142,
     "baseline_mae": 9.317061938752015,
     "baseline_rmse": 20.85485955203962,
-    "r2": 0.9417233841332125
+    "r2": 0.9417833460862985
   },
   {
     "station": "Nongzhanguan",
     "baseline": "current_pm25",
-    "model_mae": 11.026538516315311,
-    "model_rmse": 21.571042252264014,
+    "model_mae": 10.871884485167483,
+    "model_rmse": 21.390033441702457,
     "baseline_mae": 11.822703200552613,
     "baseline_rmse": 23.139696293479208,
-    "r2": 0.9578828733879613
+    "r2": 0.9585867415753881
   },
   {
     "station": "Shunyi",
     "baseline": "current_pm25",
-    "model_mae": 10.781416466545663,
-    "model_rmse": 20.888117354707042,
+    "model_mae": 10.723844402935466,
+    "model_rmse": 21.067207446241973,
     "baseline_mae": 11.840202624913655,
     "baseline_rmse": 23.298699118458952,
-    "r2": 0.9541190987172343
+    "r2": 0.9533289806567701
   },
   {
     "station": "Tiantan",
     "baseline": "current_pm25",
-    "model_mae": 10.81906897093374,
-    "model_rmse": 19.8387862083392,
+    "model_mae": 10.716021099839907,
+    "model_rmse": 19.881292383127604,
     "baseline_mae": 11.636656688924706,
     "baseline_rmse": 21.885937119767288,
-    "r2": 0.9607310924642323
+    "r2": 0.9605626386893215
   },
   {
     "station": "Wanliu",
     "baseline": "current_pm25",
-    "model_mae": 10.062107831007546,
-    "model_rmse": 19.946960206924135,
+    "model_mae": 10.0750924072128,
+    "model_rmse": 20.24538350329706,
     "baseline_mae": 10.763297259958554,
     "baseline_rmse": 21.60358635938445,
-    "r2": 0.9574716104687672
+    "r2": 0.9561895705455424
   },
   {
     "station": "Wanshouxigong",
     "baseline": "current_pm25",
-    "model_mae": 11.637711537229043,
-    "model_rmse": 24.720608949684394,
+    "model_mae": 11.454739683681765,
+    "model_rmse": 25.002986034258978,
     "baseline_mae": 12.483306470181901,
     "baseline_rmse": 26.880291676048724,
-    "r2": 0.9492698254956068
+    "r2": 0.9481042511037006
   }
 ]
