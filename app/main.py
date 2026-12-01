@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -19,14 +20,18 @@ from .forecast_history import ForecastHistory
 async def lifespan(app):
     try:
         app.state.model = ModelService(MODEL_PATH, FEATURE_COLUMNS_PATH, METRICS_PATH)
+        with MODEL_PATH.open("rb") as artifact:
+            digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
+        app.state.model_version = f"{MODEL_VERSION}-{digest}"
         app.state.model_error = None
     except Exception as e:
         app.state.model = None
+        app.state.model_version = None
         app.state.model_error = str(e)
 
     app.state.history = ForecastHistory()
     await asyncio.to_thread(app.state.history.initialize)
-    app.state.state = RealtimeState(BUFFER_HOURS)
+    app.state.state = RealtimeState(BUFFER_HOURS, app.state.model_version)
     app.state.task = asyncio.create_task(
         consume(app.state.state, app.state.model, FORECAST_HORIZON, app.state.history)
     )
@@ -76,7 +81,7 @@ def model_info():
     m = app.state.model
     return {
         "loaded": m is not None,
-        "model_version": MODEL_VERSION,
+        "model_version": app.state.model_version,
         "error": app.state.model_error,
         "feature_count": len(m.feature_columns) if m else 0,
         "metrics": m.metrics if m else {},
