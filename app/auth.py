@@ -2,19 +2,20 @@
 import base64
 import hashlib
 import hmac
+import os
 import secrets
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
-IDP_URL = "https://shared-auth-1cvp.onrender.com"
-CLIENT_ID = "da3-web"
-CLIENT_SECRET = ""
-REQUIRED_SCOPE = "da3:access"
-PUBLIC_BASE_URL = "https://da3-air-quality-forecast.onrender.com"
-COOKIE_SECURE = True
+IDP_URL = os.getenv("AUTH_SERVICE_URL", "https://shared-auth-1cvp.onrender.com").rstrip("/")
+CLIENT_ID = os.getenv("OAUTH_CLIENT_ID", "da3-web")
+CLIENT_SECRET = os.getenv("OAUTH_CLIENT_SECRET", "")
+REQUIRED_SCOPE = os.getenv("OAUTH_REQUIRED_SCOPE", "da3:access")
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://da3-air-quality-forecast.onrender.com").rstrip("/")
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "1").strip().lower() in {"1", "true", "yes"}
 
 ACCESS_COOKIE = "da3_access"
 STATE_COOKIE = "da3_oauth_state"
@@ -50,7 +51,7 @@ def oauth_login():
     challenge = base64.urlsafe_b64encode(
         hashlib.sha256(verifier.encode("utf-8")).digest()
     ).rstrip(b"=").decode("ascii")
-    redirect_uri = PUBLIC_BASE_URL.rstrip("/") + "/oauth/callback"
+    redirect_uri = PUBLIC_BASE_URL + "/oauth/callback"
     params = {
         "response_type": "code",
         "client_id": CLIENT_ID,
@@ -61,7 +62,7 @@ def oauth_login():
         "code_challenge_method": "S256",
     }
     response = RedirectResponse(
-        IDP_URL.rstrip("/") + "/oauth/authorize?" + urlencode(params),
+        IDP_URL + "/oauth/authorize?" + urlencode(params),
         status_code=303,
     )
     response.set_cookie(STATE_COOKIE, state, max_age=300, **_cookie_options())
@@ -78,11 +79,11 @@ async def oauth_callback(request: Request):
     verifier = request.cookies.get(VERIFIER_COOKIE, "")
     if not code or not expected_state or not state or not hmac.compare_digest(state, expected_state) or not verifier:
         raise HTTPException(400, "OAuth callback state hoặc code không hợp lệ.")
-    redirect_uri = PUBLIC_BASE_URL.rstrip("/") + "/oauth/callback"
+    redirect_uri = PUBLIC_BASE_URL + "/oauth/callback"
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=4)) as client:
             upstream = await client.post(
-                IDP_URL.rstrip("/") + "/oauth/token",
+                IDP_URL + "/oauth/token",
                 data={
                     "grant_type": "authorization_code",
                     "code": code,
@@ -112,14 +113,14 @@ async def oauth_callback(request: Request):
 def oauth_logout():
     _check_config()
     state = secrets.token_urlsafe(32)
-    post_logout_uri = PUBLIC_BASE_URL.rstrip("/") + "/oauth/logout/callback"
+    post_logout_uri = PUBLIC_BASE_URL + "/oauth/logout/callback"
     params = {
         "client_id": CLIENT_ID,
         "post_logout_redirect_uri": post_logout_uri,
         "state": state,
     }
     response = RedirectResponse(
-        IDP_URL.rstrip("/") + "/oauth/logout?" + urlencode(params),
+        IDP_URL + "/oauth/logout?" + urlencode(params),
         status_code=303,
     )
     response.set_cookie(LOGOUT_STATE_COOKIE, state, max_age=300, **_cookie_options())
@@ -148,7 +149,7 @@ async def current_user(request: Request, response: Response):
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(8, connect=3)) as client:
             upstream = await client.post(
-                IDP_URL.rstrip("/") + "/api/auth/introspect",
+                IDP_URL + "/api/auth/introspect",
                 json={"token": token},
                 headers=headers,
             )
@@ -177,5 +178,5 @@ async def current_user(request: Request, response: Response):
 
 
 @router.get("/api/auth/me")
-async def me(user: dict = __import__("fastapi").Depends(current_user)):
+async def me(user: dict = Depends(current_user)):
     return {"user": user}
