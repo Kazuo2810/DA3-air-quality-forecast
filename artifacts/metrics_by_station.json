@@ -48,7 +48,7 @@
     "station": "Gucheng",
     "baseline": "current_pm25",
     "model_mae": 10.855900399232679,
-    "model_rmse": 22.182448924701173,
+    "model_rmse": 22.18244892470117,
     "baseline_mae": 11.668662215058715,
     "baseline_rmse": 24.34915169197506,
     "r2": 0.9567084027158868
@@ -74,11 +74,11 @@
   {
     "station": "Shunyi",
     "baseline": "current_pm25",
-    "model_mae": 10.723844402935466,
-    "model_rmse": 21.067207446241973,
+    "model_mae": 10.723844402935464,
+    "model_rmse": 21.067207446241976,
     "baseline_mae": 11.840202624913655,
     "baseline_rmse": 23.298699118458952,
-    "r2": 0.9533289806567701
+    "r2": 0.95332898065677
   },
   {
     "station": "Tiantan",
