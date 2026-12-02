@@ -17,9 +17,14 @@ class RemoteModelService:
                 timeout=httpx.Timeout(8, connect=3),
             )
         except httpx.RequestError as exc:
-            raise RuntimeError(f"DA3 Model API {model_key} is unreachable ({type(exc).__name__}).") from None
+            raise RuntimeError(
+                f"DA3 Model API {model_key} is unreachable ({type(exc).__name__})."
+            ) from None
         if not response.is_success:
-            raise RuntimeError(f"DA3 Model API {model_key} metadata check failed (HTTP {response.status_code}).")
+            raise RuntimeError(
+                f"DA3 Model API {model_key} metadata check failed "
+                f"(HTTP {response.status_code}): {self._response_detail(response)}"
+            )
         try:
             metadata = response.json()
         except ValueError:
@@ -29,6 +34,18 @@ class RemoteModelService:
         self.model_version = metadata["model_version"]
         self.feature_columns = metadata.get("feature_columns", [])
         self.metrics = metadata.get("metrics", {})
+
+    @staticmethod
+    def _response_detail(response):
+        """Extract a bounded API error message without exposing request headers."""
+        try:
+            payload = response.json()
+            detail = payload.get("detail", payload)
+            if isinstance(detail, (dict, list)):
+                detail = str(detail)
+            return str(detail)[:500]
+        except (ValueError, TypeError):
+            return (response.text or "No response body")[:500]
 
     def predict(self, rows):
         if not rows:
@@ -42,10 +59,15 @@ class RemoteModelService:
             )
         except httpx.TimeoutException:
             raise RuntimeError(f"DA3 Model API {self.model_key} timed out.") from None
-        except httpx.RequestError:
-            raise RuntimeError(f"DA3 Model API {self.model_key} request failed.") from None
+        except httpx.RequestError as exc:
+            raise RuntimeError(
+                f"DA3 Model API {self.model_key} request failed ({type(exc).__name__})."
+            ) from None
         if not response.is_success:
-            raise RuntimeError(f"DA3 Model API {self.model_key} returned HTTP {response.status_code}.")
+            raise RuntimeError(
+                f"DA3 Model API {self.model_key} returned HTTP {response.status_code}: "
+                f"{self._response_detail(response)}"
+            )
         try:
             payload = response.json()
             values = payload.get("predictions")
