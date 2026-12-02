@@ -51,7 +51,7 @@ class ForecastHistory:
                 ON CONFLICT (station, forecast_time, model_version) DO NOTHING
             """, forecasts)
 
-    def latest(self, station, limit):
+    def latest(self, station, limit, *, through=None, model_version=None):
         with self.connect() as connection:
             return connection.execute("""
                 WITH history AS (
@@ -59,6 +59,8 @@ class ForecastHistory:
                            predicted_pm25, observed_pm25
                     FROM da3_forecasts
                     WHERE station = %s
+                      AND (%s::timestamp IS NULL OR forecast_time <= %s::timestamp)
+                      AND (%s::text IS NULL OR model_version = %s::text)
                     ORDER BY forecast_time DESC, model_version
                     LIMIT %s
                 )
@@ -75,4 +77,4 @@ class ForecastHistory:
                     LIMIT 1
                 ) AS actual ON true
                 ORDER BY history.forecast_time DESC, history.model_version
-            """, (station, limit)).fetchall()
+            """, (station, through, through, model_version, model_version, limit)).fetchall()

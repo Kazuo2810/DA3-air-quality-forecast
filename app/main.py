@@ -121,11 +121,16 @@ def latest():
 
 
 @app.get("/api/v1/forecasts/history/{station}")
-def forecast_history(station: str, limit: int = Query(48, ge=1, le=200)):
+def forecast_history(
+    station: str,
+    limit: int = Query(48, ge=1, le=200),
+    through: datetime | None = None,
+    model_version: str | None = Query(None, max_length=100),
+):
     history = app.state.history
     if not history.url:
         raise HTTPException(503, "Chưa cấu hình CSDL lịch sử DA3.")
-    return {"items": history.latest(station, limit)}
+    return {"items": history.latest(station, limit, through=through, model_version=model_version)}
 
 
 @app.get("/api/v1/forecasts/{station}")

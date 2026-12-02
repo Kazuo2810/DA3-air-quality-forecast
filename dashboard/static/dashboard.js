@@ -1,7 +1,30 @@
 const $=x=>document.getElementById(x);let chart,all=[],selected="";
 const get=async p=>{let r=await fetch(p,{cache:"no-store"});if(!r.ok)throw Error(r.status);return r.json()};const fmt=x=>x==null?"--":Number(x).toFixed(1);
-function draw(rows){$("stationCount").textContent=rows.length;$("observed").textContent=rows.length?fmt(rows[0].observed_pm25):"--";$("predicted").textContent=rows.length?fmt(rows[0].predicted_pm25):"--";$("forecastRows").innerHTML=rows.map(x=>"<tr><td>"+x.station+"</td><td>"+new Date(x.observation_time).toLocaleString("vi-VN")+"</td><td>"+fmt(x.observed_pm25)+"</td><td>"+fmt(x.predicted_pm25)+"</td></tr>").join("")||'<tr><td colspan="4">Chưa có dự báo - warming_up.</td></tr>';if(chart)chart.destroy();if(window.Chart)chart=new Chart($("forecastChart"),{type:"bar",data:{labels:rows.map(x=>x.station),datasets:[{label:"Quan trắc",data:rows.map(x=>x.observed_pm25),backgroundColor:"#287fc7"},{label:"Dự báo +1h",data:rows.map(x=>x.predicted_pm25),backgroundColor:"#13a4ad"}]},options:{responsive:true,maintainAspectRatio:false}})}
+const localTime = (value, options) => new Intl.DateTimeFormat("vi-VN", options).format(new Date(value));
+const observationTime = value => localTime(/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + "+08:00", {
+ timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", hourCycle: "h23"
+});
 
+function draw() {
+ const forecast = all.find(row => row.station === selected);
+ $("stationCount").textContent = all.length;
+ $("observed").textContent = fmt(forecast?.observed_pm25);
+ $("predicted").textContent = fmt(forecast?.predicted_pm25);
+ $("horizon").textContent = forecast?.horizon_hours ?? "—";
+ const body = $("forecastRows");
+ body.replaceChildren();
+ for (const row of all) {
+  const tr = body.insertRow();
+  for (const value of [row.station, observationTime(row.observation_time), fmt(row.observed_pm25), fmt(row.predicted_pm25)]) {
+   tr.insertCell().textContent = value;
+  }
+ }
+ if (!all.length) {
+  const empty = body.insertRow().insertCell();
+  empty.colSpan = 4;
+  empty.textContent = "Chưa có dự báo.";
+ }
+}
 function showModelMetrics(model) {
  const root = $("metrics");
  const metrics = model.metrics || {};
@@ -35,8 +58,42 @@ function showModelMetrics(model) {
  root.append(table);
 }
 
-async function refresh(){try{let [h,p,m]=await Promise.all([get("/health"),get("/api/v1/forecasts/latest"),get("/api/v1/model")]);all=p.forecasts||[];$("connection").textContent=h.consumer_connected?"Realtime đang kết nối":"Đang kết nối lại";$("warmup").textContent=all.length?"Đã có dự báo":"Warming up · "+h.buffer_ready_stations+" trạm đủ dữ liệu";$("modelName").textContent=m.metrics?.selected_model|| (m.loaded?"Đã nạp":"Chưa có model");$("systemStatus").textContent="Model: "+h.model_loaded+" | Consumer: "+h.consumer_connected+" | Session: "+(h.source_session_id||"--")+" | Sequence: "+(h.last_sequence??"--")+" | Lỗi: "+(h.last_error||"Không");showModelMetrics(m);let stations=[...new Set(all.map(x=>x.station))].sort();$("stationSelect").innerHTML='<option value="">Tất cả trạm</option>'+stations.map(x=>'<option>'+x+'</option>').join("");$("stationSelect").value=selected;draw(selected?all.filter(x=>x.station===selected):all)}catch(e){$("connection").textContent="API chưa phản hồi";$("warmup").textContent="Đang chờ dịch vụ: "+e.message}}
-$("stationSelect").onchange=e=>{selected=e.target.value;draw(selected?all.filter(x=>x.station===selected):all)};refresh();setInterval(refresh,5000);
+let refreshing = false;
+async function refresh() {
+ if (refreshing) return;
+ refreshing = true;
+ $("refresh").disabled = true;
+ try {
+  const [health, latest, model] = await Promise.all([
+   get("/health"), get("/api/v1/forecasts/latest"), get("/api/v1/model")
+  ]);
+  all = latest.forecasts || [];
+  $("connection").textContent = health.consumer_connected ? "Realtime đang kết nối" : "Đang kết nối lại";
+  $("modelName").textContent = model.metrics?.selected_model || (model.loaded ? "Đã nạp" : "Chưa có model");
+  $("systemStatus").textContent = "Model: " + health.model_loaded + " | Consumer: " + health.consumer_connected +
+   " | Session: " + (health.source_session_id || "—") + " | Sequence: " + (health.last_sequence ?? "—") +
+   " | Lỗi: " + (health.last_error || "Không");
+  showModelMetrics(model);
+  const stations = [...new Set(all.map(row => row.station))].sort();
+  if (stations.length) {
+   if (!stations.includes(selected)) selected = stations[0];
+   $("stationSelect").replaceChildren(...stations.map(station => new Option(station, station)));
+   $("stationSelect").value = selected;
+  }
+  $("updatedAt").textContent = "Cập nhật " + localTime(Date.now(), {
+   timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  });
+  draw();
+  if (all.length) await refreshHistory();
+  else $("warmup").textContent = "Đang chờ dữ liệu · " + health.buffer_ready_stations + " trạm đủ dữ liệu.";
+ } catch {
+  $("connection").textContent = "API chưa phản hồi";
+  $("updatedAt").textContent = "Chưa cập nhật được dữ liệu";
+ } finally {
+  refreshing = false;
+  $("refresh").disabled = false;
+ }
+}
 
 async function showStationComparison() {
  const panel = $("metrics").parentElement;
@@ -86,7 +143,13 @@ async function refreshHistory() {
   return;
  }
  try {
-  const {items} = await get("/api/v1/forecasts/history/" + encodeURIComponent(station) + "?limit=48");
+  const latest = all.find(row => row.station === station);
+  const query = new URLSearchParams({limit: "48"});
+  if (latest) {
+   query.set("through", latest.forecast_time.slice(0, 19));
+   query.set("model_version", latest.model_version);
+  }
+  const {items} = await get("/api/v1/forecasts/history/" + encodeURIComponent(station) + "?" + query);
   if (request !== historyRequest) return;
   body.replaceChildren();
   const matched = items.filter(row => Number.isFinite(row.absolute_error));
@@ -101,22 +164,30 @@ async function refreshHistory() {
     tr.insertCell().textContent = value;
    }
   }
-  historyChart?.destroy();
-  historyChart = undefined;
+  $("warmup").textContent = items.length ? "" : "Chưa có điểm lịch sử trong phiên dữ liệu hiện tại.";
+  if (!items.length || !window.Chart) {
+   historyChart?.destroy();
+   historyChart = undefined;
+  }
   if (window.Chart && items.length) {
    const rows = [...items].reverse();
-   historyChart = new Chart($("historyChart"), {
-    type: "line",
-    data: {
-     labels: rows.map(row => row.forecast_time.replace("T", " ")),
+   const data = {
+     labels: rows.map(row => observationTime(row.forecast_time)),
      datasets: [
-      {label: "Dự báo", data: rows.map(row => row.predicted_pm25), borderColor: "#1769b1"},
-      {label: "Thực đo", data: rows.map(row => row.actual_pm25), borderColor: "#007d85"}
+      {label: "Quan trắc", data: rows.map(row => row.actual_pm25), borderColor: "#3679dc", backgroundColor: "#dceaff", tension: .18},
+      {label: "Dự báo +1h", data: rows.map(row => row.predicted_pm25), borderColor: "#e49a13", backgroundColor: "#fff0c7", tension: .18}
      ]
-    },
-    options: {responsive: true, maintainAspectRatio: false,
-     scales: {y: {title: {display: true, text: "PM2.5 (µg/m³)"}}}}
-   });
+   };
+   if (historyChart) {
+    historyChart.data = data;
+    historyChart.update("none");
+   } else {
+    historyChart = new Chart($("historyChart"), {type: "line", data,
+     options: {responsive: true, maintainAspectRatio: false,
+      interaction: {mode: "index", intersect: false},
+      scales: {x: {ticks: {maxTicksLimit: 14}}, y: {beginAtZero: true,
+       title: {display: true, text: "PM2.5 (µg/m³)"}}}}});
+   }
   }
  } catch {
   if (request !== historyRequest) return;
@@ -124,7 +195,14 @@ async function refreshHistory() {
   historyChart = undefined;
   body.replaceChildren();
   status.textContent = "Chưa tải được lịch sử dự báo.";
+  $("warmup").textContent = status.textContent;
  }
 }
-$("stationSelect").addEventListener("change", refreshHistory);
-setInterval(() => { if (selected) refreshHistory(); }, 10000);
+$("stationSelect").addEventListener("change", event => {
+ selected = event.target.value;
+ draw();
+ refreshHistory();
+});
+$("refresh").addEventListener("click", refresh);
+refresh();
+setInterval(refresh, 5000);
