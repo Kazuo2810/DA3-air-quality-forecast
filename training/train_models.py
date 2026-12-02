@@ -205,7 +205,7 @@ def main():
     selected_test_metrics = None
     for name, model in models.items():
         print(
-            f"\\nRetraining {name} on {len(train_validation):,} rows...",
+            f"\nRetraining {name} on {len(train_validation):,} rows...",
             flush=True,
         )
         model.fit(
