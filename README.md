@@ -33,3 +33,7 @@ Biến môi trường nằm trong `.env.example`. Phải huấn luyện để t�
 ## GitHub Actions
 
 Workflow `.github/workflows/train-models.yml` tự tải dữ liệu UCI, tiền xử lý, huấn luyện ba mô hình, đánh giá và commit các tệp mô hình vào `artifacts/`.
+
+
+## Shared Auth
+DA3 uses the central Identity Provider through OAuth 2.0 Authorization Code + PKCE. The web service stores the access token in an HttpOnly cookie and introspects it with the IdP before serving dashboard APIs. Set `AUTH_SERVICE_URL`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_REQUIRED_SCOPE`, `PUBLIC_BASE_URL` and `COOKIE_SECURE` in Render.

@@ -5,8 +5,8 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -16,6 +16,7 @@ from .remote_model import RemoteModelService
 from .state import RealtimeState
 from .consumer import consume
 from .forecast_history import ForecastHistory
+from .auth import router as auth_router, current_user
 
 
 def load_forecast_model():
@@ -77,14 +78,18 @@ app.mount(
     name="static",
 )
 templates = Jinja2Templates(directory="dashboard/templates")
+app.include_router(auth_router)
 
 
 @app.get("/", response_class=HTMLResponse)
-async def dashboard(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html",
-    )
+async def dashboard(request: Request, response: Response):
+    try:
+        await current_user(request, response)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            return RedirectResponse("/login", status_code=303)
+        raise
+    return templates.TemplateResponse(request=request, name="index.html")
 
 
 @app.get("/health")
@@ -98,7 +103,7 @@ def health():
 
 
 @app.get("/api/v1/model")
-def model_info():
+def model_info(user: dict = Depends(current_user)):
     m = app.state.model
     return {
         "loaded": m is not None,
@@ -135,7 +140,7 @@ def ready():
 
 
 @app.get("/api/v1/model/station-metrics")
-def station_metrics():
+def station_metrics(user: dict = Depends(current_user)):
     path = METRICS_PATH.with_name("metrics_by_station.json")
     if not path.is_file():
         return {"items": []}
@@ -143,12 +148,12 @@ def station_metrics():
 
 
 @app.get("/api/v1/status")
-def status():
+def status(user: dict = Depends(current_user)):
     return app.state.state.status()
 
 
 @app.get("/api/v1/observations/latest")
-def observations():
+def observations(user: dict = Depends(current_user)):
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "observations": [
@@ -158,7 +163,7 @@ def observations():
 
 
 @app.get("/api/v1/forecasts/latest")
-def latest():
+def latest(user: dict = Depends(current_user)):
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "count": len(app.state.state.forecasts),
@@ -172,6 +177,7 @@ def forecast_history(
     limit: int = Query(48, ge=1, le=200),
     through: datetime | None = None,
     model_version: str | None = Query(None, max_length=100),
+    user: dict = Depends(current_user),
 ):
     history = app.state.history
     if not history.url:
@@ -180,7 +186,7 @@ def forecast_history(
 
 
 @app.get("/api/v1/forecasts/{station}")
-def station(station: str):
+def station(station: str, user: dict = Depends(current_user)):
     if station not in app.state.state.forecasts:
         raise HTTPException(
             404,

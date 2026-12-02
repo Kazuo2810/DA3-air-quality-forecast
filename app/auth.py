@@ -1,0 +1,181 @@
+"""OAuth 2.0 Authorization Code + PKCE client for the DA3 web application."""
+import base64
+import hashlib
+import hmac
+import secrets
+from urllib.parse import urlencode
+
+import httpx
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
+
+IDP_URL = "https://shared-auth-1cvp.onrender.com"
+CLIENT_ID = "da3-web"
+CLIENT_SECRET = ""
+REQUIRED_SCOPE = "da3:access"
+PUBLIC_BASE_URL = "https://da3-air-quality-forecast.onrender.com"
+COOKIE_SECURE = True
+
+ACCESS_COOKIE = "da3_access"
+STATE_COOKIE = "da3_oauth_state"
+VERIFIER_COOKIE = "da3_oauth_verifier"
+LOGOUT_STATE_COOKIE = "da3_logout_state"
+router = APIRouter()
+
+
+def _check_config():
+    if not IDP_URL or not CLIENT_ID or not CLIENT_SECRET or not REQUIRED_SCOPE or not PUBLIC_BASE_URL:
+        raise HTTPException(503, "Shared Auth chưa được cấu hình đầy đủ cho DA3.")
+
+
+def _cookie_options():
+    return {
+        "httponly": True,
+        "secure": COOKIE_SECURE,
+        "samesite": "lax",
+        "path": "/",
+    }
+
+
+@router.get("/login")
+def login():
+    return RedirectResponse("/oauth/login", status_code=303)
+
+
+@router.get("/oauth/login")
+def oauth_login():
+    _check_config()
+    state = secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode("utf-8")).digest()
+    ).rstrip(b"=").decode("ascii")
+    redirect_uri = PUBLIC_BASE_URL.rstrip("/") + "/oauth/callback"
+    params = {
+        "response_type": "code",
+        "client_id": CLIENT_ID,
+        "redirect_uri": redirect_uri,
+        "scope": REQUIRED_SCOPE,
+        "state": state,
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+    }
+    response = RedirectResponse(
+        IDP_URL.rstrip("/") + "/oauth/authorize?" + urlencode(params),
+        status_code=303,
+    )
+    response.set_cookie(STATE_COOKIE, state, max_age=300, **_cookie_options())
+    response.set_cookie(VERIFIER_COOKIE, verifier, max_age=300, **_cookie_options())
+    return response
+
+
+@router.get("/oauth/callback")
+async def oauth_callback(request: Request):
+    _check_config()
+    code = request.query_params.get("code", "")
+    state = request.query_params.get("state", "")
+    expected_state = request.cookies.get(STATE_COOKIE, "")
+    verifier = request.cookies.get(VERIFIER_COOKIE, "")
+    if not code or not expected_state or not state or not hmac.compare_digest(state, expected_state) or not verifier:
+        raise HTTPException(400, "OAuth callback state hoặc code không hợp lệ.")
+    redirect_uri = PUBLIC_BASE_URL.rstrip("/") + "/oauth/callback"
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=4)) as client:
+            upstream = await client.post(
+                IDP_URL.rstrip("/") + "/oauth/token",
+                data={
+                    "grant_type": "authorization_code",
+                    "code": code,
+                    "redirect_uri": redirect_uri,
+                    "code_verifier": verifier,
+                },
+                auth=(CLIENT_ID, CLIENT_SECRET),
+            )
+    except httpx.RequestError:
+        raise HTTPException(503, "Không thể kết nối Shared Auth để đổi authorization code.") from None
+    if not upstream.is_success:
+        raise HTTPException(401 if upstream.status_code == 400 else 502, "Shared Auth từ chối authorization code.")
+    try:
+        token_data = upstream.json()
+        access_token = token_data["access_token"]
+        expires_in = max(60, min(int(token_data.get("expires_in", 3600)), 86400))
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(502, "Shared Auth trả về token response không hợp lệ.") from None
+    response = RedirectResponse("/", status_code=303)
+    response.set_cookie(ACCESS_COOKIE, access_token, max_age=expires_in, **_cookie_options())
+    response.delete_cookie(STATE_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
+    response.delete_cookie(VERIFIER_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
+    return response
+
+
+@router.get("/oauth/logout")
+def oauth_logout():
+    _check_config()
+    state = secrets.token_urlsafe(32)
+    post_logout_uri = PUBLIC_BASE_URL.rstrip("/") + "/oauth/logout/callback"
+    params = {
+        "client_id": CLIENT_ID,
+        "post_logout_redirect_uri": post_logout_uri,
+        "state": state,
+    }
+    response = RedirectResponse(
+        IDP_URL.rstrip("/") + "/oauth/logout?" + urlencode(params),
+        status_code=303,
+    )
+    response.set_cookie(LOGOUT_STATE_COOKIE, state, max_age=300, **_cookie_options())
+    response.delete_cookie(ACCESS_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
+    return response
+
+
+@router.get("/oauth/logout/callback")
+def oauth_logout_callback(request: Request):
+    state = request.query_params.get("state", "")
+    expected = request.cookies.get(LOGOUT_STATE_COOKIE, "")
+    if not state or not expected or not hmac.compare_digest(state, expected):
+        raise HTTPException(400, "Logout state không hợp lệ.")
+    response = RedirectResponse("/login", status_code=303)
+    response.delete_cookie(LOGOUT_STATE_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
+    response.delete_cookie(ACCESS_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
+    return response
+
+
+async def current_user(request: Request, response: Response):
+    _check_config()
+    token = request.cookies.get(ACCESS_COOKIE)
+    if not token:
+        raise HTTPException(401, "Bạn cần đăng nhập bằng Shared Auth.")
+    headers = {"X-Client-ID": CLIENT_ID, "X-Client-Secret": CLIENT_SECRET}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(8, connect=3)) as client:
+            upstream = await client.post(
+                IDP_URL.rstrip("/") + "/api/auth/introspect",
+                json={"token": token},
+                headers=headers,
+            )
+    except httpx.RequestError:
+        raise HTTPException(503, "Không thể xác minh phiên đăng nhập với Shared Auth.") from None
+    if not upstream.is_success:
+        raise HTTPException(503, "Shared Auth không thể xác minh phiên đăng nhập.")
+    try:
+        result = upstream.json()
+    except ValueError:
+        raise HTTPException(502, "Shared Auth trả về dữ liệu phiên không hợp lệ.") from None
+    if not result.get("active"):
+        response.delete_cookie(ACCESS_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
+        raise HTTPException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi.")
+    scopes = result.get("scope", [])
+    if REQUIRED_SCOPE not in scopes:
+        raise HTTPException(403, "Tài khoản không có quyền truy cập DA3.")
+    return {
+        "id": result.get("sub"),
+        "username": result.get("username"),
+        "name": result.get("name"),
+        "is_admin": bool(result.get("is_admin")),
+        "client_id": result.get("client_id"),
+        "scope": scopes,
+    }
+
+
+@router.get("/api/auth/me")
+async def me(user: dict = __import__("fastapi").Depends(current_user)):
+    return {"user": user}
