@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -86,6 +86,31 @@ def model_info():
         "feature_count": len(m.feature_columns) if m else 0,
         "metrics": m.metrics if m else {},
     }
+
+
+@app.get("/ready")
+def ready():
+    """Prediction readiness, separate from process liveness and buffer warming."""
+    state = app.state.state.status()
+    model_ready = app.state.model is not None
+    forecast_ready = bool(app.state.state.forecasts)
+    source_ready = state["consumer_connected"]
+    last_event = state.get("last_event_at")
+    fresh = False
+    if last_event:
+        try:
+            age = (datetime.now(timezone.utc) - datetime.fromisoformat(last_event)).total_seconds()
+            fresh = 0 <= age <= 300
+        except (ValueError, TypeError):
+            pass
+    healthy = model_ready and forecast_ready and source_ready and fresh
+    return JSONResponse(status_code=200 if healthy else 503, content={
+        "status": "ready" if healthy else "not_ready",
+        "model_loaded": model_ready, "forecasts_available": forecast_ready,
+        "consumer_connected": source_ready, "observations_fresh": fresh,
+        "model_version": app.state.model_version,
+        "state": state["state"],
+    })
 
 
 @app.get("/api/v1/model/station-metrics")
