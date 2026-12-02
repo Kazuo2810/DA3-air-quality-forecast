@@ -1,5 +1,5 @@
 import asyncio,json,logging,httpx,websockets
-from .config import OBSERVATION_HTTP_URL,OBSERVATION_WS_URL,RECONNECT_MIN_SECONDS,RECONNECT_MAX_SECONDS
+from .config import BUFFER_HOURS,OBSERVATION_HTTP_URL,OBSERVATION_WS_URL,RECONNECT_MIN_SECONDS,RECONNECT_MAX_SECONDS
 def events(p):
  if isinstance(p,list):return p
  if isinstance(p,dict):
@@ -13,18 +13,32 @@ async def store_forecasts(state, history):
  try:await asyncio.to_thread(history.save,forecasts)
  except Exception:logging.getLogger(__name__).exception("Could not save DA3 forecasts")
 
-async def backfill(state,model,horizon,history=None):
- async with httpx.AsyncClient(timeout=25) as c:r=await c.get(OBSERVATION_HTTP_URL+"/api/v1/live");r.raise_for_status();payload=r.json()
- for e in events(payload):
-  if state.append(e):
-   state.predict(model,horizon)
-   await store_forecasts(state,history)
+async def backfill(state, model, horizon, history=None):
+    window = min(BUFFER_HOURS, 500)
+    async with httpx.AsyncClient(timeout=25) as client:
+        session = await client.get(OBSERVATION_HTTP_URL + "/api/v1/live")
+        session.raise_for_status()
+        metadata = session.json()
+        after = max(-1, metadata["current_sequence"] - window)
+        if state.session_id == metadata["session_id"] and state.last_sequence is not None:
+            after = max(after, state.last_sequence)
+        response = await client.get(
+            OBSERVATION_HTTP_URL + "/api/v1/live/events",
+            params={"after_sequence": after, "limit": window},
+        )
+        response.raise_for_status()
+
+    for event in events(response.json()):
+        if state.append(event):
+            state.predict(model, horizon)
+            await store_forecasts(state, history)
+
 async def consume(state,model,horizon,history=None):
  delay=RECONNECT_MIN_SECONDS
  while True:
   try:
    try:await backfill(state,model,horizon,history)
-   except Exception as e:state.last_error="HTTP backfill: "+str(e)
+   except Exception as e:state.last_error=f"HTTP backfill: {type(e).__name__}: {e}"
    url=OBSERVATION_WS_URL.replace("https://","wss://").replace("http://","ws://")
    async with websockets.connect(url+"/ws/v1/live",ping_interval=20,ping_timeout=20,open_timeout=30,max_size=8388608) as ws:
     state.consumer_connected=True;state.last_error=None;delay=RECONNECT_MIN_SECONDS
