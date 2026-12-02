@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import json
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -11,23 +12,43 @@ from fastapi.templating import Jinja2Templates
 
 from .config import *
 from .model_service import ModelService
+from .remote_model import RemoteModelService
 from .state import RealtimeState
 from .consumer import consume
 from .forecast_history import ForecastHistory
 
 
+def load_forecast_model():
+    urls_raw = os.getenv("DA3_MODEL_API_URLS", "").strip()
+    if urls_raw:
+        urls = json.loads(urls_raw)
+        tokens = json.loads(os.getenv("DA3_MODEL_API_TOKENS", "{}"))
+        model_key = os.getenv("DA3_MODEL_KEY", "random_forest").strip().lower()
+        url = urls.get(model_key)
+        token = tokens.get(model_key)
+        if not url or not token:
+            raise RuntimeError(f"DA3 Model API mapping/token missing for {model_key}")
+        remote = RemoteModelService(url, token, model_key)
+        return remote, remote.model_version
+
+    if os.getenv("DA3_REQUIRE_REMOTE", "0").strip().lower() in {"1", "true", "yes"}:
+        raise RuntimeError("DA3_REQUIRE_REMOTE is enabled but no Model API mapping is configured.")
+
+    local = ModelService(MODEL_PATH, FEATURE_COLUMNS_PATH, METRICS_PATH)
+    with MODEL_PATH.open("rb") as artifact:
+        digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
+    return local, f"{MODEL_VERSION}-{digest}"
+
+
 @asynccontextmanager
 async def lifespan(app):
     try:
-        app.state.model = ModelService(MODEL_PATH, FEATURE_COLUMNS_PATH, METRICS_PATH)
-        with MODEL_PATH.open("rb") as artifact:
-            digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
-        app.state.model_version = f"{MODEL_VERSION}-{digest}"
+        app.state.model, app.state.model_version = load_forecast_model()
         app.state.model_error = None
     except Exception as e:
         app.state.model = None
         app.state.model_version = None
-        app.state.model_error = str(e)
+        app.state.model_error = f"{type(e).__name__}: {e}"
 
     app.state.history = ForecastHistory()
     await asyncio.to_thread(app.state.history.initialize)
@@ -103,7 +124,7 @@ def ready():
             fresh = 0 <= age <= 300
         except (ValueError, TypeError):
             pass
-    healthy = model_ready and forecast_ready and source_ready and fresh
+    healthy = model_ready and forecast_ready and source_ready and fresh and not state.get("last_error")
     return JSONResponse(status_code=200 if healthy else 503, content={
         "status": "ready" if healthy else "not_ready",
         "model_loaded": model_ready, "forecasts_available": forecast_ready,

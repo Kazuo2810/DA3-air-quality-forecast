@@ -28,10 +28,13 @@ async def backfill(state, model, horizon, history=None):
         )
         response.raise_for_status()
 
+    updated = False
     for event in events(response.json()):
         if state.append(event):
-            state.predict(model, horizon)
-            await store_forecasts(state, history)
+            updated = True
+    if updated:
+        await asyncio.to_thread(state.predict, model, horizon)
+        await store_forecasts(state, history)
 
 async def consume(state,model,horizon,history=None):
  delay=RECONNECT_MIN_SECONDS
@@ -44,10 +47,12 @@ async def consume(state,model,horizon,history=None):
     state.consumer_connected=True;state.last_error=None;delay=RECONNECT_MIN_SECONDS
     async for msg in ws:
      p=json.loads(msg);batch=events(p) or ([p] if isinstance(p,dict) else [])
+     updated=False
      for e in batch:
-      if state.append(e):
-       state.predict(model,horizon)
-       await store_forecasts(state,history)
+      if state.append(e):updated=True
+     if updated:
+      await asyncio.to_thread(state.predict,model,horizon)
+      await store_forecasts(state,history)
   except asyncio.CancelledError:state.consumer_connected=False;raise
   except Exception as e:
    state.consumer_connected=False;state.last_error=str(e);await asyncio.sleep(delay);delay=min(delay*2,RECONNECT_MAX_SECONDS)

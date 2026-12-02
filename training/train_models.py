@@ -193,29 +193,36 @@ def main():
 
     results.sort(key=lambda item: item["rmse"])
     best_name = results[0]["model"]
-    best_model = models[best_name]
 
     train_validation = pd.concat([train, validation]).sort_values(
         ["source_datetime", "station"]
     )
-    print(
-        f"\nRetraining selected model: {best_name} "
-        f"on {len(train_validation):,} rows...",
-        flush=True,
-    )
-    best_model.fit(
-        train_validation[FEATURE_COLUMNS],
-        train_validation["pm25_target"],
-    )
-    test_metrics = score(
-        best_name,
-        best_model,
-        test[FEATURE_COLUMNS],
-        test["pm25_target"],
-    )
-
     OUT.mkdir(parents=True, exist_ok=True)
-    joblib.dump(best_model, OUT / "model.joblib", compress=9)
+    models_dir = OUT / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
+
+    test_results = []
+    selected_test_metrics = None
+    for name, model in models.items():
+        print(
+            f"\\nRetraining {name} on {len(train_validation):,} rows...",
+            flush=True,
+        )
+        model.fit(
+            train_validation[FEATURE_COLUMNS],
+            train_validation["pm25_target"],
+        )
+        test_result = score(
+            name, model, test[FEATURE_COLUMNS], test["pm25_target"]
+        )
+        test_results.append(test_result)
+        joblib.dump(model, models_dir / f"{name}.joblib", compress=9)
+        print(f"Saved independent artifact: {models_dir / f'{name}.joblib'}", flush=True)
+        if name == best_name:
+            selected_test_metrics = test_result
+            # Keep the original artifact path for backward compatibility.
+            joblib.dump(model, OUT / "model.joblib", compress=9)
+
     (OUT / "feature_columns.json").write_text(
         json.dumps(FEATURE_COLUMNS, indent=2),
         encoding="utf-8",
@@ -223,7 +230,8 @@ def main():
     metrics = {
         "selected_model": best_name,
         "validation": results,
-        "test": test_metrics,
+        "test": selected_test_metrics,
+        "test_by_model": test_results,
         "target": "PM2.5 at t+1 hour",
         "horizon_hours": 1,
         "dataset": "UCI Beijing Multi-Site Air Quality (12 stations)",
@@ -233,7 +241,8 @@ def main():
         encoding="utf-8",
     )
     print(f"Selected model: {best_name}", flush=True)
-    print(f"Test metrics: {test_metrics}", flush=True)
+    print(f"Test metrics by model: {test_results}", flush=True)
+
 
 
 if __name__ == "__main__":

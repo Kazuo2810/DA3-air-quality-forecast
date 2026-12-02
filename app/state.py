@@ -20,10 +20,33 @@ class RealtimeState:
   self.last_event_at=datetime.now(timezone.utc).isoformat();return True
  def predict(self,model,horizon):
   if model is None:return
+  pending=[]
   for station,rows in self.buffers.items():
-   f=build_latest(pd.DataFrame(list(rows)))
-   if f is None:continue
-   latest=sorted(rows,key=lambda x:x["source_datetime"])[-1];t=pd.Timestamp(latest["source_datetime"])
-   self.forecasts[station]={"station":station,"observation_time":t.isoformat(),"forecast_time":(t+pd.Timedelta(hours=horizon)).isoformat(),"observed_pm25":float(latest["pm25"]) if pd.notna(latest.get("pm25")) else None,"predicted_pm25":model.predict([f])[0],"horizon_hours":horizon,"model_version":self.model_version,"source_session_id":self.session_id,"source_sequence":self.last_sequence}
+   features=build_latest(pd.DataFrame(list(rows)))
+   if features is None:continue
+   latest=sorted(rows,key=lambda x:x["source_datetime"])[-1]
+   timestamp=pd.Timestamp(latest["source_datetime"])
+   pending.append((station,features,latest,timestamp))
+  if not pending:return
+  try:
+   predictions=model.predict([item[1] for item in pending])
+   if len(predictions)!=len(pending):raise ValueError("Model API returned an unexpected prediction count")
+  except Exception as exc:
+   self.last_error=f"model prediction: {type(exc).__name__}"
+   return
+  for item,prediction in zip(pending,predictions):
+   station,features,latest,timestamp=item
+   self.forecasts[station]={
+    "station":station,
+    "observation_time":timestamp.isoformat(),
+    "forecast_time":(timestamp+pd.Timedelta(hours=horizon)).isoformat(),
+    "observed_pm25":float(latest["pm25"]) if pd.notna(latest.get("pm25")) else None,
+    "predicted_pm25":max(0.0,float(prediction)),
+    "horizon_hours":horizon,
+    "model_version":self.model_version,
+    "source_session_id":self.session_id,
+    "source_sequence":self.last_sequence,
+   }
+  self.last_error=None
  def status(self):
   return {"consumer_connected":self.consumer_connected,"source_session_id":self.session_id,"last_sequence":self.last_sequence,"last_event_at":self.last_event_at,"last_error":self.last_error,"buffer_ready_stations":sum(len(v)>=25 for v in self.buffers.values()),"stations_in_buffer":len(self.buffers),"state":"ready" if self.forecasts else "warming_up"}
