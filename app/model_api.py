@@ -115,3 +115,30 @@ def predict(payload: SinglePayload):
         "model_version": result["model_version"],
         "prediction": result["predictions"][0],
     }
+
+
+@app.get("/evaluation", dependencies=[Depends(require_service_auth)])
+def evaluation():
+    """Return held-out validation and test metrics for this model only."""
+    if getattr(app.state, "model", None) is None:
+        raise HTTPException(503, "Model is not loaded.")
+    metrics = app.state.metrics or {}
+    validation = next(
+        (item for item in metrics.get("validation", [])
+         if item.get("model") == app.state.model_key),
+        None,
+    )
+    test = next(
+        (item for item in metrics.get("test_by_model", [])
+         if item.get("model") == app.state.model_key),
+        metrics.get("test") if metrics.get("selected_model") == app.state.model_key else None,
+    )
+    return {
+        "model_key": app.state.model_key,
+        "model_version": app.state.model_version,
+        "dataset": metrics.get("dataset"),
+        "target": metrics.get("target", "PM2.5 at t+1 hour"),
+        "horizon_hours": metrics.get("horizon_hours", 1),
+        "validation": validation,
+        "test": test,
+    }
