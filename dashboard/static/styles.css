@@ -1,1 +1,40 @@
 *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e8edf6;font:15px Segoe UI,Arial}header,main{max-width:1120px;margin:auto;padding:28px 22px}header small{color:#6ed6c1;letter-spacing:2px;font-weight:bold}h1{font-size:34px;margin:10px 0}header p,p{color:#91a2ba}#connection{display:inline-block;padding:8px 14px;border:1px solid #36536e;border-radius:30px;background:#14263a}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.cards article,.panel{background:#111d2e;border:1px solid #263b54;border-radius:14px;padding:20px}.cards span,.cards small{display:block;color:#91a2ba}.cards b{display:block;font-size:29px;margin:12px 0}.panel{margin:16px 0}.chart{height:300px}select{padding:9px;background:#17283d;color:white;border:1px solid #38516d;border-radius:8px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px;border-bottom:1px solid #293a50}.scroll{overflow:auto}@media(max-width:750px){.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:430px){.cards{gap:7px}.cards article{padding:12px}h1{font-size:27px}}
+
+/* Ice-blue dashboard palette */
+body {
+  color: #102744;
+  background:
+    radial-gradient(ellipse at 2% 8%, #cce5f7, transparent 55%),
+    radial-gradient(ellipse at 96% 15%, #d2eef6, transparent 55%),
+    linear-gradient(150deg, #e0f0fa, #edf7fc 60%, #d9edf8);
+  background-attachment: fixed;
+}
+header small { color: #146481; }
+p, header p, .cards span, .cards small { color: #405d75; }
+#connection {
+  background: #e7f7fb;
+  border-color: #accfdf;
+  color: #165672;
+}
+.cards article, .panel {
+  background: rgba(249, 253, 255, .78);
+  border-color: #c7deed;
+  box-shadow: 0 6px 22px rgba(32, 100, 141, .07);
+}
+.cards article:nth-child(2) b { color: #1764a0; }
+.cards article:nth-child(3) b { color: #176882; }
+.cards article:nth-child(4) b { color: #006a73; }
+select {
+  background: #f5fbff;
+  color: #163a59;
+  border-color: #a8c7dc;
+}
+select:focus-visible {
+  outline: 2px solid #1e6bb1;
+  outline-offset: 2px;
+}
+th {
+  background: #e4f2fa;
+  color: #244c6b;
+}
+td, th { border-bottom-color: #cbdfec; }

@@ -1,6 +1,6 @@
 const $=x=>document.getElementById(x);let chart,all=[],selected="";
 const get=async p=>{let r=await fetch(p,{cache:"no-store"});if(!r.ok)throw Error(r.status);return r.json()};const fmt=x=>x==null?"--":Number(x).toFixed(1);
-function draw(rows){$("stationCount").textContent=rows.length;$("observed").textContent=rows.length?fmt(rows[0].observed_pm25):"--";$("predicted").textContent=rows.length?fmt(rows[0].predicted_pm25):"--";$("forecastRows").innerHTML=rows.map(x=>"<tr><td>"+x.station+"</td><td>"+new Date(x.observation_time).toLocaleString("vi-VN")+"</td><td>"+fmt(x.observed_pm25)+"</td><td>"+fmt(x.predicted_pm25)+"</td></tr>").join("")||'<tr><td colspan="4">Chưa có dự báo - warming_up.</td></tr>';if(chart)chart.destroy();if(window.Chart)chart=new Chart($("forecastChart"),{type:"bar",data:{labels:rows.map(x=>x.station),datasets:[{label:"Quan trắc",data:rows.map(x=>x.observed_pm25),backgroundColor:"#4e91c7"},{label:"Dự báo +1h",data:rows.map(x=>x.predicted_pm25),backgroundColor:"#45b99a"}]},options:{responsive:true,maintainAspectRatio:false}})}
+function draw(rows){$("stationCount").textContent=rows.length;$("observed").textContent=rows.length?fmt(rows[0].observed_pm25):"--";$("predicted").textContent=rows.length?fmt(rows[0].predicted_pm25):"--";$("forecastRows").innerHTML=rows.map(x=>"<tr><td>"+x.station+"</td><td>"+new Date(x.observation_time).toLocaleString("vi-VN")+"</td><td>"+fmt(x.observed_pm25)+"</td><td>"+fmt(x.predicted_pm25)+"</td></tr>").join("")||'<tr><td colspan="4">Chưa có dự báo - warming_up.</td></tr>';if(chart)chart.destroy();if(window.Chart)chart=new Chart($("forecastChart"),{type:"bar",data:{labels:rows.map(x=>x.station),datasets:[{label:"Quan trắc",data:rows.map(x=>x.observed_pm25),backgroundColor:"#287fc7"},{label:"Dự báo +1h",data:rows.map(x=>x.predicted_pm25),backgroundColor:"#13a4ad"}]},options:{responsive:true,maintainAspectRatio:false}})}
 
 function showModelMetrics(model) {
  const root = $("metrics");
@@ -110,8 +110,8 @@ async function refreshHistory() {
     data: {
      labels: rows.map(row => row.forecast_time.replace("T", " ")),
      datasets: [
-      {label: "Dự báo", data: rows.map(row => row.predicted_pm25), borderColor: "#147797"},
-      {label: "Thực đo", data: rows.map(row => row.actual_pm25), borderColor: "#257d52"}
+      {label: "Dự báo", data: rows.map(row => row.predicted_pm25), borderColor: "#1769b1"},
+      {label: "Thực đo", data: rows.map(row => row.actual_pm25), borderColor: "#007d85"}
      ]
     },
     options: {responsive: true, maintainAspectRatio: false,
