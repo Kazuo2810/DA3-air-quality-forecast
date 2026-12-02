@@ -114,6 +114,35 @@ def model_info(user: dict = Depends(current_user)):
     }
 
 
+@app.get("/api/v1/model/evaluation")
+def model_evaluation(user: dict = Depends(current_user)):
+    """Expose the active remote model's held-out evaluation through the Gateway."""
+    model = app.state.model
+    if model is None:
+        raise HTTPException(503, app.state.model_error or "Model is not loaded.")
+    metrics = model.metrics or {}
+    model_key = getattr(model, "model_key", metrics.get("selected_model", "configured_model"))
+    validation = next(
+        (item for item in metrics.get("validation", [])
+         if item.get("model") == model_key),
+        None,
+    )
+    test = next(
+        (item for item in metrics.get("test_by_model", [])
+         if item.get("model") == model_key),
+        metrics.get("test") if metrics.get("selected_model") == model_key else None,
+    )
+    return {
+        "model_key": model_key,
+        "model_version": app.state.model_version,
+        "dataset": metrics.get("dataset"),
+        "target": metrics.get("target", "PM2.5 at t+1 hour"),
+        "horizon_hours": metrics.get("horizon_hours", 1),
+        "validation": validation,
+        "test": test,
+    }
+
+
 @app.get("/ready")
 def ready():
     """Prediction readiness, separate from process liveness and buffer warming."""
