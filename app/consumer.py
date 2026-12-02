@@ -1,17 +1,44 @@
-import asyncio,json,logging,httpx,websockets
-from .config import BUFFER_HOURS,OBSERVATION_HTTP_URL,OBSERVATION_WS_URL,RECONNECT_MIN_SECONDS,RECONNECT_MAX_SECONDS
-def events(p):
- if isinstance(p,list):return p
- if isinstance(p,dict):
-  if isinstance(p.get("observations"),list):return [p]
-  for k in ("events","data","items","history"):
-   if isinstance(p.get(k),list):return p[k]
- return []
+import asyncio
+import json
+import logging
+
+import httpx
+import websockets
+
+from .config import (
+    BUFFER_HOURS,
+    OBSERVATION_HTTP_URL,
+    OBSERVATION_WS_URL,
+    RECONNECT_MIN_SECONDS,
+    RECONNECT_MAX_SECONDS,
+)
+
+
+def events(payload):
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        if isinstance(payload.get("observations"), list):
+            return [payload]
+        for key in ("events", "data", "items", "history"):
+            if isinstance(payload.get(key), list):
+                return payload[key]
+    return []
+
+
 async def store_forecasts(state, history):
- if history is None or not history.url:return
- forecasts=[row.copy() for row in state.forecasts.values() if row["source_sequence"] == state.last_sequence]
- try:await asyncio.to_thread(history.save,forecasts)
- except Exception:logging.getLogger(__name__).exception("Could not save DA3 forecasts")
+    if history is None or not history.url:
+        return
+    forecasts = [
+        row.copy()
+        for row in state.forecasts.values()
+        if row["source_sequence"] == state.last_sequence
+    ]
+    try:
+        await asyncio.to_thread(history.save, forecasts)
+    except Exception:
+        logging.getLogger(__name__).exception("Could not save DA3 forecasts")
+
 
 async def backfill(state, model, horizon, history=None):
     window = min(BUFFER_HOURS, 500)
@@ -36,23 +63,45 @@ async def backfill(state, model, horizon, history=None):
         await asyncio.to_thread(state.predict, model, horizon)
         await store_forecasts(state, history)
 
-async def consume(state,model,horizon,history=None):
- delay=RECONNECT_MIN_SECONDS
- while True:
-  try:
-   try:await backfill(state,model,horizon,history)
-   except Exception as e:state.last_error=f"HTTP backfill: {type(e).__name__}: {e}"
-   url=OBSERVATION_WS_URL.replace("https://","wss://").replace("http://","ws://")
-   async with websockets.connect(url+"/ws/v1/live",ping_interval=20,ping_timeout=20,open_timeout=30,max_size=8388608) as ws:
-    state.consumer_connected=True;state.last_error=None;delay=RECONNECT_MIN_SECONDS
-    async for msg in ws:
-     p=json.loads(msg);batch=events(p) or ([p] if isinstance(p,dict) else [])
-     updated=False
-     for e in batch:
-      if state.append(e):updated=True
-     if updated:
-      await asyncio.to_thread(state.predict,model,horizon)
-      await store_forecasts(state,history)
-  except asyncio.CancelledError:state.consumer_connected=False;raise
-  except Exception as e:
-   state.consumer_connected=False;state.last_error=str(e);await asyncio.sleep(delay);delay=min(delay*2,RECONNECT_MAX_SECONDS)
+
+async def consume(state, model, horizon, history=None):
+    delay = RECONNECT_MIN_SECONDS
+    logger = logging.getLogger(__name__)
+    while True:
+        try:
+            try:
+                await backfill(state, model, horizon, history)
+            except Exception as exc:
+                state.last_error = f"HTTP backfill: {type(exc).__name__}: {str(exc)[:500]}"
+                logger.exception("DA3 observation backfill failed")
+
+            url = OBSERVATION_WS_URL.replace("https://", "wss://").replace("http://", "ws://")
+            async with websockets.connect(
+                url + "/ws/v1/live",
+                ping_interval=20,
+                ping_timeout=20,
+                open_timeout=30,
+                max_size=8388608,
+            ) as ws:
+                state.consumer_connected = True
+                # Do not clear last_error merely because the socket connected.
+                delay = RECONNECT_MIN_SECONDS
+                async for message in ws:
+                    payload = json.loads(message)
+                    batch = events(payload) or ([payload] if isinstance(payload, dict) else [])
+                    updated = False
+                    for event in batch:
+                        if state.append(event):
+                            updated = True
+                    if updated:
+                        await asyncio.to_thread(state.predict, model, horizon)
+                        await store_forecasts(state, history)
+        except asyncio.CancelledError:
+            state.consumer_connected = False
+            raise
+        except Exception as exc:
+            state.consumer_connected = False
+            state.last_error = f"consumer: {type(exc).__name__}: {str(exc)[:500]}"
+            logger.exception("DA3 observation consumer disconnected")
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, RECONNECT_MAX_SECONDS)
