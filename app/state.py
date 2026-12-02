@@ -69,6 +69,23 @@ class RealtimeState:
                 skipped[station] = "feature_builder_not_ready"
                 continue
 
+            # Recompute calendar features here as native Python floats. This
+            # prevents pandas/object scalar types from leaking into model rows.
+            latest = frame.sort_values("source_datetime").iloc[-1].to_dict()
+            timestamp = pd.Timestamp(latest["source_datetime"])
+            hour_angle = 2.0 * math.pi * timestamp.hour / 24.0
+            dow_angle = 2.0 * math.pi * timestamp.dayofweek / 7.0
+            month_angle = 2.0 * math.pi * (timestamp.month - 1) / 12.0
+            features.update({
+                "hour_sin": math.sin(hour_angle),
+                "hour_cos": math.cos(hour_angle),
+                "dow_sin": math.sin(dow_angle),
+                "dow_cos": math.cos(dow_angle),
+                "month_sin": math.sin(month_angle),
+                "month_cos": math.cos(month_angle),
+                "station": str(station),
+            })
+
             required = getattr(model, "feature_columns", []) or list(features)
             missing = [column for column in required if column not in features]
             if missing:
@@ -79,11 +96,16 @@ class RealtimeState:
             for column in required:
                 if column == "station":
                     continue
+                raw_value = features[column]
                 try:
-                    value = float(features[column])
-                except (TypeError, ValueError):
+                    value = float(pd.to_numeric(raw_value, errors="raise"))
+                except (TypeError, ValueError) as exc:
                     valid = False
-                    skipped[station] = f"non_numeric_feature:{column}"
+                    skipped[station] = (
+                        f"non_numeric_feature:{column}:"
+                        f"type={type(raw_value).__name__},value={str(raw_value)[:60]},"
+                        f"error={type(exc).__name__}"
+                    )
                     break
                 if not math.isfinite(value):
                     valid = False
@@ -94,12 +116,10 @@ class RealtimeState:
             if not valid:
                 continue
 
-            latest = frame.sort_values("source_datetime").iloc[-1].to_dict()
-            timestamp = pd.Timestamp(latest["source_datetime"])
             pending.append((station, features, latest, timestamp))
 
         if not pending:
-            self.last_error = "No stations produced valid model features. " + str(skipped)[:500]
+            self.last_error = "No stations produced valid model features. " + str(skipped)[:700]
             logging.getLogger(__name__).warning(self.last_error)
             return
 
