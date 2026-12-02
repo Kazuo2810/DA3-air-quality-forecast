@@ -1,5 +1,6 @@
 from collections import defaultdict, deque
 from datetime import datetime, timezone
+import logging
 import math
 
 import pandas as pd
@@ -51,36 +52,42 @@ class RealtimeState:
             return
 
         pending = []
+        skipped = {}
         for station, rows in self.buffers.items():
             frame = pd.DataFrame(list(rows)).copy()
             if frame.empty or "pm25" not in frame:
+                skipped[station] = "missing_pm25"
                 continue
 
-            # Training features use forward-filled PM2.5 observations. Apply the
-            # same rule before deriving lag and rolling features for live data.
             frame["pm25"] = pd.to_numeric(frame["pm25"], errors="coerce").ffill()
             if frame["pm25"].notna().sum() < 25:
+                skipped[station] = "fewer_than_25_pm25_rows"
                 continue
 
             features = build_latest(frame)
             if features is None:
+                skipped[station] = "feature_builder_not_ready"
                 continue
 
             required = getattr(model, "feature_columns", []) or list(features)
+            missing = [column for column in required if column not in features]
+            if missing:
+                skipped[station] = f"missing_features:{missing[:8]}"
+                continue
+
             valid = True
             for column in required:
-                if column not in features:
-                    valid = False
-                    break
                 if column == "station":
                     continue
                 try:
                     value = float(features[column])
                 except (TypeError, ValueError):
                     valid = False
+                    skipped[station] = f"non_numeric_feature:{column}"
                     break
                 if not math.isfinite(value):
                     valid = False
+                    skipped[station] = f"non_finite_feature:{column}"
                     break
                 features[column] = value
 
@@ -92,6 +99,8 @@ class RealtimeState:
             pending.append((station, features, latest, timestamp))
 
         if not pending:
+            self.last_error = "No stations produced valid model features. " + str(skipped)[:500]
+            logging.getLogger(__name__).warning(self.last_error)
             return
 
         try:
@@ -99,8 +108,8 @@ class RealtimeState:
             if len(predictions) != len(pending):
                 raise ValueError("Model API returned an unexpected prediction count")
         except Exception as exc:
-            # Keep the actionable API detail (e.g. HTTP 422 response body).
-            self.last_error = f"model prediction: {str(exc)[:700]}"
+            self.last_error = f"model prediction: {type(exc).__name__}: {str(exc)[:700]}"
+            logging.getLogger(__name__).exception("DA3 model inference failed")
             return
 
         for item, prediction in zip(pending, predictions):
