@@ -98,8 +98,10 @@ def predict_batch(payload: BatchPayload):
     try:
         predictions = app.state.model.predict(frame)
         values = [max(0.0, float(value)) for value in predictions]
-    except Exception:
-        raise HTTPException(422, "The model could not process the supplied features.") from None
+    except Exception as exc:
+        # Bounded diagnostic for Gateway troubleshooting; never include credentials.
+        detail = f"Model inference failed ({type(exc).__name__}): {str(exc)[:300]}"
+        raise HTTPException(422, detail) from None
     return {
         "model_key": app.state.model_key,
         "model_version": app.state.model_version,
