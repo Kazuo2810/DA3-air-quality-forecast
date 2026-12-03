@@ -48,7 +48,9 @@ def test_logout_redirects_through_central_idp(monkeypatch):
     monkeypatch.setattr(auth, "REQUIRED_SCOPE", "da3:access")
     monkeypatch.setattr(auth, "PUBLIC_BASE_URL", "https://da3.example")
     monkeypatch.setattr(auth, "COOKIE_SECURE", False)
-    response = make_client().get("/oauth/logout", follow_redirects=False)
+    client = make_client()
+    client.cookies.set(auth.ACCESS_COOKIE, "test-token")
+    response = client.get("/oauth/logout", follow_redirects=False)
     assert response.status_code == 303
     location = urlparse(response.headers["location"])
     query = parse_qs(location.query)
@@ -67,3 +69,10 @@ def test_current_user_requires_cookie(monkeypatch):
     client = make_client()
     response = client.get("/api/auth/me")
     assert response.status_code == 401
+
+
+def test_logout_without_session_redirects_locally():
+    response = make_client().get("/oauth/logout", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login"
+    assert "set-cookie" not in response.headers

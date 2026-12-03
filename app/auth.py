@@ -110,7 +110,9 @@ async def oauth_callback(request: Request):
 
 
 @router.get("/oauth/logout")
-def oauth_logout():
+def oauth_logout(request: Request):
+    if not request.cookies.get(ACCESS_COOKIE):
+        return RedirectResponse("/login", status_code=303)
     _check_config()
     state = secrets.token_urlsafe(32)
     post_logout_uri = PUBLIC_BASE_URL + "/oauth/logout/callback"
