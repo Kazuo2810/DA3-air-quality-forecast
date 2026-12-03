@@ -1,6 +1,10 @@
 const $ = id => document.getElementById(id);
 const setText = (id, value) => { if ($(id)) $(id).textContent = value; };
 let all = [];
+let lastModel;
+let lastHealth;
+const main = document.querySelector("main[data-page]");
+let activePage = main.dataset.page;
 let selected = sessionStorage.getItem("da3-station") || "";
 
 const modelSelect = $("modelSelect");
@@ -42,7 +46,7 @@ const observationTime = value => localTime(/(?:Z|[+-]\d{2}:\d{2})$/.test(value) 
 function draw() {
  const forecast = all.find(row => row.station === selected);
  setText("stationCount", all.length);
- if (!$("forecastRows")) return;
+ if (activePage !== "forecast") return;
  $("observed").textContent = fmt(forecast?.observed_pm25);
  $("predicted").textContent = fmt(forecast?.predicted_pm25);
  $("horizon").textContent = forecast?.horizon_hours ?? "—";
@@ -95,6 +99,14 @@ function showModelMetrics(model) {
  root.append(table);
 }
 
+function drawEvaluation(model, health) {
+  setText("modelName", model.label);
+  setText("systemStatus", "Model: " + model.loaded + " | Consumer: " + health.consumer_connected +
+   " | Session: " + (health.source_session_id || "—") + " | Sequence: " + (health.last_sequence ?? "—") +
+   " | Lỗi: " + (health.last_error || "Không"));
+  showModelMetrics(model);
+}
+
 let refreshing = false;
 let modelSelection = 0;
 async function refresh() {
@@ -109,13 +121,11 @@ async function refresh() {
   ]);
   if (selection !== modelSelection) return;
   const model = latest.model;
+  lastModel = model;
   all = latest.forecasts || [];
   $("connection").textContent = health.consumer_connected ? "Realtime đang kết nối" : "Đang kết nối lại";
-  setText("modelName", model.label);
-  setText("systemStatus", "Model: " + model.loaded + " | Consumer: " + health.consumer_connected +
-   " | Session: " + (health.source_session_id || "—") + " | Sequence: " + (health.last_sequence ?? "—") +
-   " | Lỗi: " + (health.last_error || "Không"));
-  showModelMetrics(model);
+  lastHealth = health;
+  if (activePage === "evaluation") drawEvaluation(model, health);
   const stations = [...new Set(all.map(row => row.station))].sort();
   if (stations.length && $("stationSelect")) {
    if (!stations.includes(selected)) selected = stations[0];
@@ -126,7 +136,7 @@ async function refresh() {
    timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
   });
   draw();
-  if ($("historyRows")) await refreshHistory();
+  if (activePage === "history") await refreshHistory();
  } catch {
   if (selection !== modelSelection) return;
   $("connection").textContent = requestingLogin ? "Đang chuyển đến trang đăng nhập…" :
@@ -139,8 +149,10 @@ async function refresh() {
  }
 }
 
+let comparisonRequested = false;
 async function showStationComparison() {
- if (!$("metrics")) return;
+ if (comparisonRequested) return;
+ comparisonRequested = true;
  const panel = $("metrics").parentElement;
  const section = document.createElement("section");
  section.setAttribute("aria-label", "Đánh giá mô hình huấn luyện tốt nhất theo trạm");
@@ -167,16 +179,30 @@ async function showStationComparison() {
   }
   section.append(table);
  } catch {
-  section.textContent = "Chưa tải được kết quả đánh giá theo trạm.";
+  section.remove();
+  comparisonRequested = false;
  }
 }
-showStationComparison();
+let chartScript;
+function loadChart() {
+ if (window.Chart) return Promise.resolve();
+ if (!chartScript) {
+  chartScript = new Promise((resolve, reject) => {
+   const script = document.createElement("script");
+   script.src = "https://cdn.jsdelivr.net/npm/chart.js";
+   script.onload = resolve;
+   script.onerror = () => { script.remove(); reject(Error("Chart.js")); };
+   document.head.append(script);
+  }).catch(error => { chartScript = undefined; throw error; });
+ }
+ return chartScript;
+}
 
 let historyChart;
 let historyRequest = 0;
 
 async function refreshHistory() {
- if (!$("historyRows")) return;
+ if (activePage !== "history") return;
  const request = ++historyRequest;
  const station = selected;
  const status = $("historyStatus");
@@ -210,11 +236,17 @@ async function refreshHistory() {
     tr.insertCell().textContent = value;
    }
   }
-  if (!items.length || !window.Chart) {
+  if (!items.length) {
    historyChart?.destroy();
    historyChart = undefined;
   }
-  if (window.Chart && items.length) {
+  if (items.length) {
+   try {
+    await loadChart();
+   } catch {
+    return;
+   }
+   if (request !== historyRequest || activePage !== "history") return;
    const rows = [...items].reverse();
    const data = {
      labels: rows.map(row => observationTime(row.forecast_time)),
@@ -253,6 +285,7 @@ $("modelSelect").addEventListener("change", event => {
  modelSelection += 1;
  historyRequest += 1;
  all = [];
+ lastModel = undefined;
  draw();
  historyChart?.destroy();
  historyChart = undefined;
@@ -263,6 +296,52 @@ $("modelSelect").addEventListener("change", event => {
  $("updatedAt").textContent = "Đang tải dự báo…";
  refresh();
 });
+const pages = {
+ "/": ["forecast", "Dự báo thời gian thực"],
+ "/history": ["history", "Lịch sử dự báo"],
+ "/evaluation": ["evaluation", "Đánh giá mô hình"],
+};
+const sidebarLinks = Array.from($("sidebarNav").querySelectorAll("a"));
+
+function showPage(path) {
+ const [page, title] = pages[path];
+ if (page === activePage) return;
+ activePage = page;
+ main.dataset.page = page;
+ historyRequest += 1;
+ main.querySelectorAll("[data-view]").forEach(view => {
+  view.hidden = view.dataset.view !== page;
+ });
+ $("stationFilter").hidden = page === "evaluation";
+ sidebarLinks.forEach(link => {
+  if (link.pathname === path) link.setAttribute("aria-current", "page");
+  else link.removeAttribute("aria-current");
+ });
+ document.querySelector("h1").textContent = title;
+ document.title = title + " · DA3";
+ window.scrollTo(0, 0);
+ draw();
+ if (page === "history") refreshHistory();
+ if (page === "evaluation") {
+  if (lastModel && lastHealth) drawEvaluation(lastModel, lastHealth);
+  showStationComparison();
+ }
+}
+
+$("sidebarNav").addEventListener("click", event => {
+ const link = event.target.closest("a");
+ if (!link || event.defaultPrevented || event.button !== 0 ||
+     event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !pages[link.pathname]) return;
+ event.preventDefault();
+ if (location.pathname === link.pathname) return;
+ history.pushState(null, "", link.pathname);
+ showPage(link.pathname);
+});
+window.addEventListener("popstate", () => {
+ if (pages[location.pathname]) showPage(location.pathname);
+});
+
 $("refresh").addEventListener("click", refresh);
+if (activePage === "evaluation") showStationComparison();
 refresh();
 setInterval(refresh, 5000);

@@ -133,3 +133,10 @@ header, main { max-width: 1480px; }
   }
   .dashboard-content header, .dashboard-content main { padding-inline: 12px; }
 }
+
+#stationFilter:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}

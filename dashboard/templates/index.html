@@ -4,11 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
-  <link rel="stylesheet" href="/static/styles.css?v=nav-1">
-  {% if page == "history" %}
-  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
-  {% endif %}
-  <script src="/static/dashboard.js?v=nav-1" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=nav-2">
+  <script src="/static/dashboard.js?v=nav-2" defer></script>
 </head>
 <body>
 <div class="dashboard-layout" id="dashboardLayout">
@@ -36,12 +33,12 @@
       <h1>{{ title }}</h1>
       <span id="connection" role="status">Đang kết nối…</span>
     </header>
-    <main>
+    <main data-page="{{ page }}">
       <section class="station-toolbar panel" aria-label="Bộ lọc dữ liệu">
-        {% if page != "evaluation" %}
-        <label for="stationSelect">Trạm quan trắc</label>
-        <select id="stationSelect"><option value="">Đang tải trạm…</option></select>
-        {% endif %}
+        <div id="stationFilter"{% if page == "evaluation" %} hidden{% endif %}>
+          <label for="stationSelect">Trạm quan trắc</label>
+          <select id="stationSelect"><option value="">Đang tải trạm…</option></select>
+        </div>
         <label for="modelSelect">Mô hình dự báo</label>
         <select id="modelSelect">
           {% for key, label in model_options %}
@@ -53,7 +50,7 @@
         <button id="refresh" type="button">Làm mới</button>
         <span id="updatedAt" role="status">Đang tải dữ liệu…</span>
       </section>
-      {% if page == "forecast" %}
+      <div data-view="forecast"{% if page != "forecast" %} hidden{% endif %}>
       <section class="cards station-cards" aria-label="PM2.5 tại trạm">
         <article><span>PM2.5 quan trắc</span><div><b id="observed">—</b> µg/m³</div></article>
         <article><span>PM2.5 dự báo</span><div><b id="predicted">—</b> µg/m³</div></article>
@@ -66,7 +63,8 @@
           <tbody id="forecastRows"></tbody>
         </table></div>
       </section>
-      {% elif page == "history" %}
+      </div>
+      <div data-view="history"{% if page != "history" %} hidden{% endif %}>
       <section class="panel">
         <h2>Biểu đồ quan trắc và dự báo</h2>
         <div class="chart station-chart"><canvas id="historyChart" aria-label="PM2.5 quan trắc và dự báo theo thời gian" role="img"></canvas></div>
@@ -79,7 +77,8 @@
           <tbody id="historyRows"></tbody>
         </table></div>
       </section>
-      {% else %}
+      </div>
+      <div data-view="evaluation"{% if page != "evaluation" %} hidden{% endif %}>
       <section class="panel">
         <h2>Kết quả đánh giá</h2>
         <div class="scroll" id="metrics">Đang tải kết quả đánh giá…</div>
@@ -89,7 +88,7 @@
         <p>Trạm có dự báo: <b id="stationCount">—</b> · Mô hình: <b id="modelName">—</b></p>
         <div id="systemStatus">Đang kiểm tra…</div>
       </section>
-      {% endif %}
+      </div>
     </main>
   </div>
 </div>
