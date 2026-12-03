@@ -1,4 +1,28 @@
-const $=x=>document.getElementById(x);let chart,all=[],selected="";
+const $ = id => document.getElementById(id);
+const setText = (id, value) => { if ($(id)) $(id).textContent = value; };
+let all = [];
+let selected = sessionStorage.getItem("da3-station") || "";
+
+const modelSelect = $("modelSelect");
+const storedModel = sessionStorage.getItem("da3-model");
+if (Array.from(modelSelect.options).some(option => option.value === storedModel)) {
+ modelSelect.value = storedModel;
+}
+
+const sidebarToggle = $("sidebarToggle");
+const sidebarLayout = $("dashboardLayout");
+const narrow = window.matchMedia("(max-width: 760px)");
+function setSidebarCollapsed(collapsed) {
+ sidebarLayout.classList.toggle("sidebar-collapsed", collapsed);
+ sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+ sidebarToggle.setAttribute("aria-label", collapsed ? "Mở thanh điều hướng" : "Thu gọn thanh điều hướng");
+}
+setSidebarCollapsed(narrow.matches || localStorage.getItem("da3-sidebar-collapsed") === "true");
+sidebarToggle.addEventListener("click", () => {
+ const collapsed = !sidebarLayout.classList.contains("sidebar-collapsed");
+ setSidebarCollapsed(collapsed);
+ if (!narrow.matches) localStorage.setItem("da3-sidebar-collapsed", String(collapsed));
+});
 let requestingLogin = false;
 const get = async path => {
  const response = await fetch(path, {cache: "no-store"});
@@ -17,7 +41,8 @@ const observationTime = value => localTime(/(?:Z|[+-]\d{2}:\d{2})$/.test(value) 
 
 function draw() {
  const forecast = all.find(row => row.station === selected);
- $("stationCount").textContent = all.length;
+ setText("stationCount", all.length);
+ if (!$("forecastRows")) return;
  $("observed").textContent = fmt(forecast?.observed_pm25);
  $("predicted").textContent = fmt(forecast?.predicted_pm25);
  $("horizon").textContent = forecast?.horizon_hours ?? "—";
@@ -37,6 +62,7 @@ function draw() {
 }
 function showModelMetrics(model) {
  const root = $("metrics");
+ if (!root) return;
  const metrics = model.metrics || {};
  const selected = model.key;
  const number = (value, digits) => Number.isFinite(value) ? value.toFixed(digits) : "—";
@@ -85,13 +111,13 @@ async function refresh() {
   const model = latest.model;
   all = latest.forecasts || [];
   $("connection").textContent = health.consumer_connected ? "Realtime đang kết nối" : "Đang kết nối lại";
-  $("modelName").textContent = model.label;
-  $("systemStatus").textContent = "Model: " + model.loaded + " | Consumer: " + health.consumer_connected +
+  setText("modelName", model.label);
+  setText("systemStatus", "Model: " + model.loaded + " | Consumer: " + health.consumer_connected +
    " | Session: " + (health.source_session_id || "—") + " | Sequence: " + (health.last_sequence ?? "—") +
-   " | Lỗi: " + (health.last_error || "Không");
+   " | Lỗi: " + (health.last_error || "Không"));
   showModelMetrics(model);
   const stations = [...new Set(all.map(row => row.station))].sort();
-  if (stations.length) {
+  if (stations.length && $("stationSelect")) {
    if (!stations.includes(selected)) selected = stations[0];
    $("stationSelect").replaceChildren(...stations.map(station => new Option(station, station)));
    $("stationSelect").value = selected;
@@ -100,8 +126,7 @@ async function refresh() {
    timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
   });
   draw();
-  if (all.length) await refreshHistory();
-  else $("warmup").textContent = "Đang chờ dữ liệu · " + health.buffer_ready_stations + " trạm đủ dữ liệu.";
+  if ($("historyRows")) await refreshHistory();
  } catch {
   if (selection !== modelSelection) return;
   $("connection").textContent = requestingLogin ? "Đang chuyển đến trang đăng nhập…" :
@@ -115,6 +140,7 @@ async function refresh() {
 }
 
 async function showStationComparison() {
+ if (!$("metrics")) return;
  const panel = $("metrics").parentElement;
  const section = document.createElement("section");
  section.setAttribute("aria-label", "Đánh giá mô hình huấn luyện tốt nhất theo trạm");
@@ -150,6 +176,7 @@ let historyChart;
 let historyRequest = 0;
 
 async function refreshHistory() {
+ if (!$("historyRows")) return;
  const request = ++historyRequest;
  const station = selected;
  const status = $("historyStatus");
@@ -183,7 +210,6 @@ async function refreshHistory() {
     tr.insertCell().textContent = value;
    }
   }
-  $("warmup").textContent = items.length ? "" : "Chưa có điểm lịch sử trong phiên dữ liệu hiện tại.";
   if (!items.length || !window.Chart) {
    historyChart?.destroy();
    historyChart = undefined;
@@ -214,25 +240,26 @@ async function refreshHistory() {
   historyChart = undefined;
   body.replaceChildren();
   status.textContent = "Chưa tải được lịch sử dự báo.";
-  $("warmup").textContent = status.textContent;
  }
 }
-$("stationSelect").addEventListener("change", event => {
+$("stationSelect")?.addEventListener("change", event => {
  selected = event.target.value;
+ sessionStorage.setItem("da3-station", selected);
  draw();
  refreshHistory();
 });
 $("modelSelect").addEventListener("change", event => {
+ sessionStorage.setItem("da3-model", event.target.value);
  modelSelection += 1;
  historyRequest += 1;
  all = [];
  draw();
  historyChart?.destroy();
  historyChart = undefined;
- $("historyRows").replaceChildren();
- $("historyStatus").textContent = "Đang tải lịch sử…";
- $("metrics").textContent = "Đang tải đánh giá…";
- $("modelName").textContent = event.target.selectedOptions[0].textContent;
+ $("historyRows")?.replaceChildren();
+ setText("historyStatus", "Đang tải lịch sử…");
+ setText("metrics", "Đang tải đánh giá…");
+ setText("modelName", event.target.selectedOptions[0].textContent);
  $("updatedAt").textContent = "Đang tải dự báo…";
  refresh();
 });

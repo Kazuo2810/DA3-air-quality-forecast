@@ -108,7 +108,16 @@ templates = Jinja2Templates(directory="dashboard/templates")
 app.include_router(auth_router)
 
 
+DASHBOARD_PAGES = {
+    "/": ("forecast", "Dự báo thời gian thực"),
+    "/history": ("history", "Lịch sử dự báo"),
+    "/evaluation": ("evaluation", "Đánh giá mô hình"),
+}
+
+
 @app.get("/", response_class=HTMLResponse)
+@app.get("/history", response_class=HTMLResponse)
+@app.get("/evaluation", response_class=HTMLResponse)
 async def dashboard(request: Request, response: Response):
     try:
         await current_user(request, response)
@@ -116,7 +125,10 @@ async def dashboard(request: Request, response: Response):
         if exc.status_code == 401:
             return RedirectResponse("/login", status_code=303)
         raise
+    page, title = DASHBOARD_PAGES[request.url.path]
     return templates.TemplateResponse(request=request, name="index.html", context={
+        "page": page,
+        "title": title,
         "model_options": [(key, MODEL_LABELS[key]) for key in configured_model_keys()],
         "default_model": default_model_key(),
     })

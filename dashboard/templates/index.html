@@ -1,25 +1,97 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DA3 Air Quality Forecast</title><link rel="stylesheet" href="/static/styles.css?v=station-2"><script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script><script src="/static/dashboard.js?v=model-2" defer></script></head><body><header><small>DA3 · REALTIME MACHINE LEARNING</small><h1>Dự báo chất lượng không khí</h1><p>Beijing Multi-Site · Random Forest & Ensemble Learning</p><span id="connection">Đang kết nối...</span><a href="/oauth/logout" class="logout-link">Đăng xuất</a></header><main><section class="station-toolbar panel">
-  <label for="stationSelect">Trạm quan trắc</label>
-  <select id="stationSelect"><option value="">Đang tải trạm…</option></select>
-  <label for="modelSelect">Mô hình dự báo</label>
-  <select id="modelSelect">
-    {% for key, label in model_options %}
-    <option value="{{ key }}"{% if key == default_model %} selected{% endif %}>{{ label }}</option>
-    {% else %}
-    <option value="">Mô hình mặc định</option>
-    {% endfor %}
-  </select>
-  <button id="refresh" type="button">Làm mới</button>
-  <span id="updatedAt" role="status">Đang tải dữ liệu…</span>
-</section>
-<section class="cards station-cards" aria-label="PM2.5 tại trạm">
-  <article><span>PM2.5 quan trắc</span><div><b id="observed">—</b> µg/m³</div></article>
-  <article><span>PM2.5 dự báo</span><div><b id="predicted">—</b> µg/m³</div></article>
-  <article><span>Khoảng dự báo</span><div><b id="horizon">—</b> giờ</div></article>
-</section>
-<section class="panel">
-  <h2>Quan trắc và dự báo gần đây</h2>
-  <p id="warmup" role="status">Đang tải dữ liệu…</p>
-  <div class="chart station-chart"><canvas id="historyChart" aria-label="PM2.5 quan trắc và dự báo theo thời gian" role="img"></canvas></div>
-</section>
-<section class="panel"><h2>Bảng dự báo</h2><div class="scroll"><table><thead><tr><th>Trạm</th><th>Thời điểm</th><th>PM2.5 hiện tại</th><th>Dự báo +1h</th></tr></thead><tbody id="forecastRows"></tbody></table></div></section><section class="panel"><h2>Lịch sử dự báo và thực đo</h2><p id="historyStatus" role="status">Chọn một trạm để xem lịch sử.</p><div class="scroll"><table><thead><tr><th>Giờ dự báo tới</th><th>Dự báo</th><th>Thực đo</th><th>Sai số tuyệt đối</th><th>Mô hình</th></tr></thead><tbody id="historyRows"></tbody></table></div></section><section class="panel"><h2>Trạng thái hệ thống</h2><p>Trạm có dự báo: <b id="stationCount">—</b> · Mô hình: <b id="modelName">—</b></p><div id="systemStatus">Đang kiểm tra...</div><h2>Đánh giá mô hình</h2><div id="metrics">Chưa có metrics.</div></section></main></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title }} · DA3</title>
+  <link rel="stylesheet" href="/static/styles.css?v=nav-1">
+  {% if page == "history" %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  {% endif %}
+  <script src="/static/dashboard.js?v=nav-1" defer></script>
+</head>
+<body>
+<div class="dashboard-layout" id="dashboardLayout">
+  <aside class="sidebar" aria-label="Thanh điều hướng DA3">
+    <button id="sidebarToggle" type="button" aria-controls="sidebarNav" aria-expanded="true"
+            aria-label="Thu gọn thanh điều hướng">☰</button>
+    <nav id="sidebarNav" aria-label="Chức năng DA3">
+      <a href="/" aria-label="Dự báo" title="Dự báo"{% if page == "forecast" %} aria-current="page"{% endif %}>
+        <span class="nav-icon" aria-hidden="true">↗</span><span class="nav-label">Dự báo</span>
+      </a>
+      <a href="/history" aria-label="Lịch sử" title="Lịch sử"{% if page == "history" %} aria-current="page"{% endif %}>
+        <span class="nav-icon" aria-hidden="true">◷</span><span class="nav-label">Lịch sử</span>
+      </a>
+      <a href="/evaluation" aria-label="Đánh giá" title="Đánh giá"{% if page == "evaluation" %} aria-current="page"{% endif %}>
+        <span class="nav-icon" aria-hidden="true">≋</span><span class="nav-label">Đánh giá</span>
+      </a>
+    </nav>
+    <a class="sidebar-logout" href="/oauth/logout" aria-label="Đăng xuất" title="Đăng xuất">
+      <span class="nav-icon" aria-hidden="true">⇥</span><span class="nav-label">Đăng xuất</span>
+    </a>
+  </aside>
+  <div class="dashboard-content">
+    <header>
+      <small>DA3 · BEIJING MULTI-SITE</small>
+      <h1>{{ title }}</h1>
+      <span id="connection" role="status">Đang kết nối…</span>
+    </header>
+    <main>
+      <section class="station-toolbar panel" aria-label="Bộ lọc dữ liệu">
+        {% if page != "evaluation" %}
+        <label for="stationSelect">Trạm quan trắc</label>
+        <select id="stationSelect"><option value="">Đang tải trạm…</option></select>
+        {% endif %}
+        <label for="modelSelect">Mô hình dự báo</label>
+        <select id="modelSelect">
+          {% for key, label in model_options %}
+          <option value="{{ key }}"{% if key == default_model %} selected{% endif %}>{{ label }}</option>
+          {% else %}
+          <option value="">Mô hình mặc định</option>
+          {% endfor %}
+        </select>
+        <button id="refresh" type="button">Làm mới</button>
+        <span id="updatedAt" role="status">Đang tải dữ liệu…</span>
+      </section>
+      {% if page == "forecast" %}
+      <section class="cards station-cards" aria-label="PM2.5 tại trạm">
+        <article><span>PM2.5 quan trắc</span><div><b id="observed">—</b> µg/m³</div></article>
+        <article><span>PM2.5 dự báo</span><div><b id="predicted">—</b> µg/m³</div></article>
+        <article><span>Khoảng dự báo</span><div><b id="horizon">—</b> giờ</div></article>
+      </section>
+      <section class="panel">
+        <h2>Bảng dự báo</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Trạm</th><th>Thời điểm</th><th>PM2.5 hiện tại</th><th>Dự báo +1h</th></tr></thead>
+          <tbody id="forecastRows"></tbody>
+        </table></div>
+      </section>
+      {% elif page == "history" %}
+      <section class="panel">
+        <h2>Biểu đồ quan trắc và dự báo</h2>
+        <div class="chart station-chart"><canvas id="historyChart" aria-label="PM2.5 quan trắc và dự báo theo thời gian" role="img"></canvas></div>
+      </section>
+      <section class="panel">
+        <h2>Lịch sử dự báo và thực đo</h2>
+        <p id="historyStatus" role="status">Đang tải lịch sử…</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Giờ dự báo tới</th><th>Dự báo</th><th>Thực đo</th><th>Sai số tuyệt đối</th><th>Mô hình</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table></div>
+      </section>
+      {% else %}
+      <section class="panel">
+        <h2>Kết quả đánh giá</h2>
+        <div class="scroll" id="metrics">Đang tải kết quả đánh giá…</div>
+      </section>
+      <section class="panel">
+        <h2>Trạng thái hệ thống</h2>
+        <p>Trạm có dự báo: <b id="stationCount">—</b> · Mô hình: <b id="modelName">—</b></p>
+        <div id="systemStatus">Đang kiểm tra…</div>
+      </section>
+      {% endif %}
+    </main>
+  </div>
+</div>
+</body>
+</html>
