@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from datetime import datetime, timezone
 
 import httpx
 import websockets
@@ -34,9 +35,13 @@ async def store_forecasts(state, history):
         for row in state.forecasts.values()
         if row["source_sequence"] == state.last_sequence
     ]
+    if not forecasts:
+        return
     try:
         await asyncio.to_thread(history.save, forecasts)
+        state.history_last_saved_at = datetime.now(timezone.utc).isoformat()
     except Exception:
+        state.history_write_failures += 1
         logging.getLogger(__name__).exception("Could not save DA3 forecasts")
 
 

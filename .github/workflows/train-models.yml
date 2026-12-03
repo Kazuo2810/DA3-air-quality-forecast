@@ -2,6 +2,16 @@ name: Train air-quality models
 
 on:
   workflow_dispatch:
+    inputs:
+      model:
+        description: Model to train
+        type: choice
+        default: all
+        options:
+          - all
+          - random_forest
+          - voting
+          - stacking
   push:
     branches: [main]
     paths:
@@ -20,6 +30,8 @@ concurrency:
 
 jobs:
   train:
+    env:
+      TRAIN_MODEL: ${{ inputs.model || 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -73,13 +85,50 @@ jobs:
           print(f"Validated {len(df):,} rows across {stations} stations")
           PY
 
-      - name: Train Random Forest, Voting and time-series Stacking models
-        run: python training/train_models.py
+      - name: Train requested models
+        run: |
+          if [ "$TRAIN_MODEL" = all ]; then
+            python training/train_models.py
+          else
+            python training/train_models.py --model "$TRAIN_MODEL"
+          fi
+
+      - name: Validate and upload the selected model
+        if: env.TRAIN_MODEL != 'all'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import joblib
+
+          key = os.environ["TRAIN_MODEL"]
+          path = Path(f"artifacts/models/{key}.joblib")
+          if path.stat().st_size >= 90_000_000:
+              raise SystemExit("Selected artifact exceeds 90 MB")
+          joblib.load(path)
+          metrics = json.loads(path.with_suffix(".metrics.json").read_text())
+          if metrics["selected_model"] != key or metrics["test"]["model"] != key:
+              raise SystemExit("Metrics do not correspond to the selected model")
+          PY
+
+      - name: Publish selected model as a workflow artifact
+        if: env.TRAIN_MODEL != 'all'
+        uses: actions/upload-artifact@v4
+        with:
+          name: da3-model-${{ env.TRAIN_MODEL }}-${{ github.run_id }}
+          if-no-files-found: error
+          path: |
+            artifacts/models/${{ env.TRAIN_MODEL }}.joblib
+            artifacts/models/${{ env.TRAIN_MODEL }}.metrics.json
+            artifacts/feature_columns.json
 
       - name: Evaluate selected model by station
+        if: env.TRAIN_MODEL == 'all'
         run: python training/evaluate.py
 
       - name: Validate model artifacts
+        if: env.TRAIN_MODEL == 'all'
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -114,6 +163,7 @@ jobs:
           PY
 
       - name: Check model artifact size
+        if: env.TRAIN_MODEL == 'all'
         run: |
           total=0
           for file in artifacts/model.joblib artifacts/models/*.joblib; do
@@ -132,10 +182,12 @@ jobs:
           fi
 
       - name: Commit trained model artifacts
+        if: env.TRAIN_MODEL == 'all'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f artifacts/model.joblib artifacts/models/*.joblib artifacts/feature_columns.json artifacts/metrics.json artifacts/metrics_by_station.json
+          git add -u -- artifacts/models
           if git diff --cached --quiet; then
             echo "No model artifact changes to commit."
           else

@@ -9,7 +9,11 @@ class RemoteModelService:
         self.base_url = base_url.rstrip("/")
         self.token = token
         self.model_key = model_key
-        headers = {"X-Model-API-Key": token}
+        self.refresh_metadata()
+
+    def refresh_metadata(self):
+        model_key = self.model_key
+        headers = {"X-Model-API-Key": self.token}
         try:
             response = httpx.get(
                 self.base_url + "/model",
@@ -74,8 +78,17 @@ class RemoteModelService:
             if payload.get("model_key") != self.model_key or not isinstance(values, list) or len(values) != len(rows):
                 raise ValueError("invalid response shape")
             predictions = [float(value) for value in values]
+            version = payload.get("model_version")
+            if not isinstance(version, str) or not version:
+                raise ValueError("missing model version")
             if not all(math.isfinite(value) and value >= 0 for value in predictions):
                 raise ValueError("invalid prediction value")
-            return predictions
         except (ValueError, TypeError):
             raise RuntimeError(f"DA3 Model API {self.model_key} returned invalid predictions.") from None
+        if version != self.model_version:
+            self.refresh_metadata()
+            if version != self.model_version:
+                raise RuntimeError(
+                    f"DA3 Model API {self.model_key} changed version during prediction; retry."
+                )
+        return predictions

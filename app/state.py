@@ -18,6 +18,8 @@ class RealtimeState:
         self.consumer_connected = False
         self.last_event_at = None
         self.last_error = None
+        self.history_last_saved_at = None
+        self.history_write_failures = 0
 
     def append(self, event):
         sid = event.get("session_id")
@@ -132,6 +134,7 @@ class RealtimeState:
             logging.getLogger(__name__).exception("DA3 model inference failed")
             return
 
+        self.model_version = getattr(model, "model_version", self.model_version)
         for item, prediction in zip(pending, predictions):
             station, features, latest, timestamp = item
             observed_pm25 = latest.get("pm25")
@@ -156,6 +159,8 @@ class RealtimeState:
             "last_sequence": self.last_sequence,
             "last_event_at": self.last_event_at,
             "last_error": self.last_error,
+            "history_last_saved_at": self.history_last_saved_at,
+            "history_write_failures": self.history_write_failures,
             "buffer_ready_stations": sum(len(v) >= 25 for v in self.buffers.values()),
             "stations_in_buffer": len(self.buffers),
             "state": "ready" if self.forecasts else "warming_up",

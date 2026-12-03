@@ -1,3 +1,4 @@
+import argparse
 from pathlib import Path
 import json
 import sys
@@ -38,7 +39,7 @@ def score(name, model, x, y):
     }
 
 
-def main():
+def main(model_key=None):
     if not DATA.exists():
         raise FileNotFoundError(
             f"Training data not found at {DATA}. "
@@ -181,6 +182,9 @@ def main():
         ),
     }
 
+    if model_key is not None:
+        models = {model_key: models[model_key]}
+
     results = []
     for name, model in models.items():
         print(f"\n=== Training {name} ===", flush=True)
@@ -218,10 +222,28 @@ def main():
         test_results.append(test_result)
         joblib.dump(model, models_dir / f"{name}.joblib", compress=9)
         print(f"Saved independent artifact: {models_dir / f'{name}.joblib'}", flush=True)
-        if name == best_name:
+        if model_key is not None:
+            (models_dir / f"{name}.metrics.json").write_text(
+                json.dumps({
+                    "selected_model": name,
+                    "validation": results,
+                    "test": test_result,
+                    "test_by_model": [test_result],
+                    "target": "PM2.5 at t+1 hour",
+                    "horizon_hours": 1,
+                    "dataset": "UCI Beijing Multi-Site Air Quality (12 stations)",
+                }, indent=2) + "\n",
+                encoding="utf-8",
+            )
+        else:
+            (models_dir / f"{name}.metrics.json").unlink(missing_ok=True)
+        if model_key is None and name == best_name:
             selected_test_metrics = test_result
             # Keep the original artifact path for backward compatibility.
             joblib.dump(model, OUT / "model.joblib", compress=9)
+
+    if model_key is not None:
+        return
 
     (OUT / "feature_columns.json").write_text(
         json.dumps(FEATURE_COLUMNS, indent=2),
@@ -246,4 +268,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Train DA3 forecasting models.")
+    parser.add_argument("--model", choices=("random_forest", "voting", "stacking"))
+    main(parser.parse_args().model)

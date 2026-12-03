@@ -41,22 +41,29 @@ def load_forecast_model():
     return local, f"{MODEL_VERSION}-{digest}"
 
 
+async def run_forecaster(app):
+    while app.state.model is None:
+        try:
+            model, version = await asyncio.to_thread(load_forecast_model)
+        except Exception as exc:
+            app.state.model_error = f"{type(exc).__name__}: {exc}"
+            await asyncio.sleep(10)
+        else:
+            app.state.model = model
+            app.state.state.model_version = version
+            app.state.model_error = None
+
+    await consume(app.state.state, app.state.model, FORECAST_HORIZON, app.state.history)
+
+
 @asynccontextmanager
 async def lifespan(app):
-    try:
-        app.state.model, app.state.model_version = load_forecast_model()
-        app.state.model_error = None
-    except Exception as e:
-        app.state.model = None
-        app.state.model_version = None
-        app.state.model_error = f"{type(e).__name__}: {e}"
-
+    app.state.model = None
+    app.state.model_error = None
     app.state.history = ForecastHistory()
     await asyncio.to_thread(app.state.history.initialize)
-    app.state.state = RealtimeState(BUFFER_HOURS, app.state.model_version)
-    app.state.task = asyncio.create_task(
-        consume(app.state.state, app.state.model, FORECAST_HORIZON, app.state.history)
-    )
+    app.state.state = RealtimeState(BUFFER_HOURS)
+    app.state.task = asyncio.create_task(run_forecaster(app))
     yield
 
     app.state.task.cancel()
@@ -107,7 +114,7 @@ def model_info(user: dict = Depends(current_user)):
     m = app.state.model
     return {
         "loaded": m is not None,
-        "model_version": app.state.model_version,
+        "model_version": app.state.state.model_version,
         "error": app.state.model_error,
         "feature_count": len(m.feature_columns) if m else 0,
         "metrics": m.metrics if m else {},
@@ -134,7 +141,7 @@ def model_evaluation(user: dict = Depends(current_user)):
     )
     return {
         "model_key": model_key,
-        "model_version": app.state.model_version,
+        "model_version": app.state.state.model_version,
         "dataset": metrics.get("dataset"),
         "target": metrics.get("target", "PM2.5 at t+1 hour"),
         "horizon_hours": metrics.get("horizon_hours", 1),
@@ -163,7 +170,7 @@ def ready():
         "status": "ready" if healthy else "not_ready",
         "model_loaded": model_ready, "forecasts_available": forecast_ready,
         "consumer_connected": source_ready, "observations_fresh": fresh,
-        "model_version": app.state.model_version,
+        "model_version": app.state.state.model_version,
         "state": state["state"],
     })
 

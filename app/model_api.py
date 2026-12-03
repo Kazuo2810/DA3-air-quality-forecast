@@ -46,7 +46,9 @@ async def lifespan(app: FastAPI):
         raise RuntimeError(f"Model artifact or feature schema is missing for {MODEL_KEY}")
     app.state.model = joblib.load(MODEL_PATH)
     app.state.feature_columns = json.loads(FEATURES_PATH.read_text(encoding="utf-8"))
-    app.state.metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8")) if METRICS_PATH.is_file() else {}
+    model_metrics = MODEL_PATH.with_suffix(".metrics.json")
+    metrics_path = model_metrics if model_metrics.is_file() else METRICS_PATH
+    app.state.metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.is_file() else {}
     with MODEL_PATH.open("rb") as artifact:
         digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
     app.state.model_key = MODEL_KEY
