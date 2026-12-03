@@ -1,6 +1,14 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DA3 Air Quality Forecast</title><link rel="stylesheet" href="/static/styles.css?v=station-2"><script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script><script src="/static/dashboard.js?v=station-2" defer></script></head><body><header><small>DA3 · REALTIME MACHINE LEARNING</small><h1>Dự báo chất lượng không khí</h1><p>Beijing Multi-Site · Random Forest & Ensemble Learning</p><span id="connection">Đang kết nối...</span><a href="/oauth/logout" class="logout-link">Đăng xuất</a></header><main><section class="station-toolbar panel">
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DA3 Air Quality Forecast</title><link rel="stylesheet" href="/static/styles.css?v=station-2"><script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script><script src="/static/dashboard.js?v=model-1" defer></script></head><body><header><small>DA3 · REALTIME MACHINE LEARNING</small><h1>Dự báo chất lượng không khí</h1><p>Beijing Multi-Site · Random Forest & Ensemble Learning</p><span id="connection">Đang kết nối...</span><a href="/oauth/logout" class="logout-link">Đăng xuất</a></header><main><section class="station-toolbar panel">
   <label for="stationSelect">Trạm quan trắc</label>
   <select id="stationSelect"><option value="">Đang tải trạm…</option></select>
+  <label for="modelSelect">Mô hình dự báo</label>
+  <select id="modelSelect">
+    {% for key, label in model_options %}
+    <option value="{{ key }}"{% if key == default_model %} selected{% endif %}>{{ label }}</option>
+    {% else %}
+    <option value="">Mô hình mặc định</option>
+    {% endfor %}
+  </select>
   <button id="refresh" type="button">Làm mới</button>
   <span id="updatedAt" role="status">Đang tải dữ liệu…</span>
 </section>

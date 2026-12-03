@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from contextlib import asynccontextmanager
+from collections import deque
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -14,17 +15,33 @@ from .config import *
 from .model_service import ModelService
 from .remote_model import RemoteModelService
 from .state import RealtimeState
-from .consumer import consume
+from .consumer import consume, store_forecasts
 from .forecast_history import ForecastHistory
 from .auth import router as auth_router, current_user
 
 
-def load_forecast_model():
+MODEL_LABELS = {
+    "random_forest": "Random Forest",
+    "voting": "Voting Ensemble",
+    "stacking": "Stacking Ensemble",
+}
+
+
+def configured_model_keys():
+    urls = json.loads(os.getenv("DA3_MODEL_API_URLS", "").strip() or "{}")
+    return [key for key in MODEL_LABELS if urls.get(key)]
+
+
+def default_model_key():
+    return os.getenv("DA3_MODEL_KEY", "random_forest").strip().lower()
+
+
+def load_forecast_model(model_key=None):
     urls_raw = os.getenv("DA3_MODEL_API_URLS", "").strip()
     if urls_raw:
         urls = json.loads(urls_raw)
         tokens = json.loads(os.getenv("DA3_MODEL_API_TOKENS", "{}"))
-        model_key = os.getenv("DA3_MODEL_KEY", "random_forest").strip().lower()
+        model_key = model_key or default_model_key()
         url = urls.get(model_key)
         token = tokens.get(model_key)
         if not url or not token:
@@ -63,6 +80,9 @@ async def lifespan(app):
     app.state.history = ForecastHistory()
     await asyncio.to_thread(app.state.history.initialize)
     app.state.state = RealtimeState(BUFFER_HOURS)
+    app.state.alternative_models = {}
+    app.state.alternative_forecasts = {}
+    app.state.alternative_locks = {key: asyncio.Lock() for key in configured_model_keys()}
     app.state.task = asyncio.create_task(run_forecaster(app))
     yield
 
@@ -96,7 +116,10 @@ async def dashboard(request: Request, response: Response):
         if exc.status_code == 401:
             return RedirectResponse("/login", status_code=303)
         raise
-    return templates.TemplateResponse(request=request, name="index.html")
+    return templates.TemplateResponse(request=request, name="index.html", context={
+        "model_options": [(key, MODEL_LABELS[key]) for key in configured_model_keys()],
+        "default_model": default_model_key(),
+    })
 
 
 @app.get("/health")
@@ -198,13 +221,60 @@ def observations(user: dict = Depends(current_user)):
     }
 
 
-@app.get("/api/v1/forecasts/latest")
-def latest(user: dict = Depends(current_user)):
+async def alternative_forecast(model_key):
+    if model_key not in app.state.alternative_locks:
+        raise HTTPException(422, "Mô hình dự báo chưa được cấu hình.")
+    async with app.state.alternative_locks[model_key]:
+        source = app.state.state
+        observation_id = (source.session_id, source.last_sequence, source.last_event_at)
+        cached = app.state.alternative_forecasts.get(model_key)
+        if cached and cached[0] == observation_id:
+            return cached[1]
+        if not any(len(rows) >= 25 for rows in source.buffers.values()):
+            raise HTTPException(503, "Đang chờ đủ dữ liệu quan trắc.")
+
+        snapshot = RealtimeState(BUFFER_HOURS)
+        snapshot.buffers.update({station: deque(rows) for station, rows in source.buffers.items()})
+        snapshot.session_id = source.session_id
+        snapshot.last_sequence = source.last_sequence
+
+        model = app.state.alternative_models.get(model_key)
+        if model is None:
+            try:
+                model, _ = await asyncio.to_thread(load_forecast_model, model_key)
+            except Exception as exc:
+                raise HTTPException(503, "API mô hình tạm thời chưa sẵn sàng.") from exc
+            app.state.alternative_models[model_key] = model
+        await asyncio.to_thread(snapshot.predict, model, FORECAST_HORIZON)
+        if not snapshot.forecasts:
+            raise HTTPException(503, "Mô hình chưa trả được dự báo.")
+        await store_forecasts(snapshot, app.state.history)
+        result = forecast_response(snapshot, model_key, model)
+        app.state.alternative_forecasts[model_key] = (observation_id, result)
+        return result
+
+
+def forecast_response(state, model_key, model):
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "count": len(app.state.state.forecasts),
-        "forecasts": list(app.state.state.forecasts.values()),
+        "count": len(state.forecasts),
+        "forecasts": list(state.forecasts.values()),
+        "model": {
+            "key": model_key,
+            "label": MODEL_LABELS.get(model_key, model_key),
+            "loaded": model is not None,
+            "model_version": state.model_version,
+            "metrics": model.metrics if model else {},
+        },
     }
+
+
+@app.get("/api/v1/forecasts/latest")
+async def latest(model: str | None = Query(None), user: dict = Depends(current_user)):
+    default_key = default_model_key()
+    if model and model != default_key:
+        return await alternative_forecast(model)
+    return forecast_response(app.state.state, default_key, app.state.model)
 
 
 @app.get("/api/v1/forecasts/history/{station}")

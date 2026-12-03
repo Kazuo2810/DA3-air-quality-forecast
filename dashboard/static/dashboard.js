@@ -28,10 +28,11 @@ function draw() {
 function showModelMetrics(model) {
  const root = $("metrics");
  const metrics = model.metrics || {};
- const selected = metrics.selected_model;
+ const selected = model.key;
  const number = (value, digits) => Number.isFinite(value) ? value.toFixed(digits) : "—";
  const summary = document.createElement("p");
- const test = metrics.test;
+ const test = metrics.test_by_model?.find(row => row.model === selected) ||
+  (metrics.selected_model === selected ? metrics.test : undefined);
  summary.textContent = (model.model_version ? "Phiên bản " + model.model_version + " · " : "") +
   (test ? "Tập test: MAE " + number(test.mae, 2) + " · RMSE " +
    number(test.rmse, 2) + " µg/m³ · R² " + number(test.r2, 3) : "Chưa có chỉ số tập test.");
@@ -59,18 +60,23 @@ function showModelMetrics(model) {
 }
 
 let refreshing = false;
+let modelSelection = 0;
 async function refresh() {
  if (refreshing) return;
  refreshing = true;
+ const selection = modelSelection;
+ const key = $("modelSelect").value;
  $("refresh").disabled = true;
  try {
-  const [health, latest, model] = await Promise.all([
-   get("/health"), get("/api/v1/forecasts/latest"), get("/api/v1/model")
+  const [health, latest] = await Promise.all([
+   get("/health"), get("/api/v1/forecasts/latest?" + new URLSearchParams(key ? {model: key} : {}))
   ]);
+  if (selection !== modelSelection) return;
+  const model = latest.model;
   all = latest.forecasts || [];
   $("connection").textContent = health.consumer_connected ? "Realtime đang kết nối" : "Đang kết nối lại";
-  $("modelName").textContent = model.metrics?.selected_model || (model.loaded ? "Đã nạp" : "Chưa có model");
-  $("systemStatus").textContent = "Model: " + health.model_loaded + " | Consumer: " + health.consumer_connected +
+  $("modelName").textContent = model.label;
+  $("systemStatus").textContent = "Model: " + model.loaded + " | Consumer: " + health.consumer_connected +
    " | Session: " + (health.source_session_id || "—") + " | Sequence: " + (health.last_sequence ?? "—") +
    " | Lỗi: " + (health.last_error || "Không");
   showModelMetrics(model);
@@ -87,25 +93,27 @@ async function refresh() {
   if (all.length) await refreshHistory();
   else $("warmup").textContent = "Đang chờ dữ liệu · " + health.buffer_ready_stations + " trạm đủ dữ liệu.";
  } catch {
-  $("connection").textContent = "API chưa phản hồi";
+  if (selection !== modelSelection) return;
+  $("connection").textContent = "Chưa nhận được dự báo từ mô hình đã chọn";
   $("updatedAt").textContent = "Chưa cập nhật được dữ liệu";
  } finally {
   refreshing = false;
   $("refresh").disabled = false;
+  if (selection !== modelSelection) refresh();
  }
 }
 
 async function showStationComparison() {
  const panel = $("metrics").parentElement;
  const section = document.createElement("section");
- section.setAttribute("aria-label", "Đánh giá theo trạm");
+ section.setAttribute("aria-label", "Đánh giá mô hình huấn luyện tốt nhất theo trạm");
  panel.append(section);
  try {
   const {items} = await get("/api/v1/model/station-metrics");
   if (!items.length) return;
   const table = document.createElement("table");
   const isCurrent = items.every(item => item.baseline === "current_pm25");
-  table.createCaption().textContent = "Tập test theo trạm · baseline: PM2.5 " +
+  table.createCaption().textContent = "Mô hình huấn luyện tốt nhất · Tập test theo trạm · baseline: PM2.5 " +
    (isCurrent ? "tại giờ phát dự báo" : "ở giờ trước thời điểm phát dự báo");
   const header = table.createTHead().insertRow();
   for (const label of ["Trạm", "MAE mô hình", "MAE baseline", "RMSE mô hình", "RMSE baseline"]) {
@@ -202,6 +210,20 @@ $("stationSelect").addEventListener("change", event => {
  selected = event.target.value;
  draw();
  refreshHistory();
+});
+$("modelSelect").addEventListener("change", event => {
+ modelSelection += 1;
+ historyRequest += 1;
+ all = [];
+ draw();
+ historyChart?.destroy();
+ historyChart = undefined;
+ $("historyRows").replaceChildren();
+ $("historyStatus").textContent = "Đang tải lịch sử…";
+ $("metrics").textContent = "Đang tải đánh giá…";
+ $("modelName").textContent = event.target.selectedOptions[0].textContent;
+ $("updatedAt").textContent = "Đang tải dự báo…";
+ refresh();
 });
 $("refresh").addEventListener("click", refresh);
 refresh();
