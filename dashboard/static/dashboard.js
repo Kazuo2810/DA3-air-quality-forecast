@@ -1,5 +1,15 @@
 const $=x=>document.getElementById(x);let chart,all=[],selected="";
-const get=async p=>{let r=await fetch(p,{cache:"no-store"});if(!r.ok)throw Error(r.status);return r.json()};const fmt=x=>x==null?"--":Number(x).toFixed(1);
+let requestingLogin = false;
+const get = async path => {
+ const response = await fetch(path, {cache: "no-store"});
+ if (response.status === 401 && !requestingLogin) {
+  requestingLogin = true;
+  window.location.replace("/login");
+ }
+ if (!response.ok) throw Error(response.status);
+ return response.json();
+};
+const fmt=x=>x==null?"--":Number(x).toFixed(1);
 const localTime = (value, options) => new Intl.DateTimeFormat("vi-VN", options).format(new Date(value));
 const observationTime = value => localTime(/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + "+08:00", {
  timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", hourCycle: "h23"
@@ -62,7 +72,7 @@ function showModelMetrics(model) {
 let refreshing = false;
 let modelSelection = 0;
 async function refresh() {
- if (refreshing) return;
+ if (refreshing || requestingLogin) return;
  refreshing = true;
  const selection = modelSelection;
  const key = $("modelSelect").value;
@@ -94,7 +104,8 @@ async function refresh() {
   else $("warmup").textContent = "Đang chờ dữ liệu · " + health.buffer_ready_stations + " trạm đủ dữ liệu.";
  } catch {
   if (selection !== modelSelection) return;
-  $("connection").textContent = "Chưa nhận được dự báo từ mô hình đã chọn";
+  $("connection").textContent = requestingLogin ? "Đang chuyển đến trang đăng nhập…" :
+   "Chưa nhận được dự báo từ mô hình đã chọn";
   $("updatedAt").textContent = "Chưa cập nhật được dữ liệu";
  } finally {
   refreshing = false;

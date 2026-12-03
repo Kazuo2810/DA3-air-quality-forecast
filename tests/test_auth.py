@@ -56,8 +56,15 @@ def test_logout_redirects_through_central_idp(monkeypatch):
     query = parse_qs(location.query)
     assert location.path == "/oauth/logout"
     assert query["client_id"] == ["da3-web"]
-    assert query["post_logout_redirect_uri"] == ["https://da3.example/oauth/logout/callback"]
+    assert query["post_logout_redirect_uri"] == ["https://da3.example/oauth/callback"]
     assert "da3_logout_state" in response.cookies
+    state = query["state"][0]
+    invalid = client.get("/oauth/callback?state=wrong", follow_redirects=False)
+    assert invalid.status_code == 400
+    completed = client.get("/oauth/callback", params={"state": state}, follow_redirects=False)
+    assert completed.status_code == 303
+    assert completed.headers["location"] == "/login"
+    assert auth.LOGOUT_STATE_COOKIE not in client.cookies
 
 
 def test_current_user_requires_cookie(monkeypatch):

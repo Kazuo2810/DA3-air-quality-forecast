@@ -75,6 +75,8 @@ async def oauth_callback(request: Request):
     _check_config()
     code = request.query_params.get("code", "")
     state = request.query_params.get("state", "")
+    if not code and request.cookies.get(LOGOUT_STATE_COOKIE):
+        return oauth_logout_callback(request)
     expected_state = request.cookies.get(STATE_COOKIE, "")
     verifier = request.cookies.get(VERIFIER_COOKIE, "")
     if not code or not expected_state or not state or not hmac.compare_digest(state, expected_state) or not verifier:
@@ -115,7 +117,7 @@ def oauth_logout(request: Request):
         return RedirectResponse("/login", status_code=303)
     _check_config()
     state = secrets.token_urlsafe(32)
-    post_logout_uri = PUBLIC_BASE_URL + "/oauth/logout/callback"
+    post_logout_uri = PUBLIC_BASE_URL + "/oauth/callback"
     params = {
         "client_id": CLIENT_ID,
         "post_logout_redirect_uri": post_logout_uri,
