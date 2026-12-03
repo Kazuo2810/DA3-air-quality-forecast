@@ -39,6 +39,8 @@ def test_callback_rejects_missing_state(monkeypatch):
     monkeypatch.setattr(auth, "COOKIE_SECURE", False)
     response = make_client().get("/oauth/callback?code=abc&state=wrong")
     assert response.status_code == 400
+    assert 'href="/login"' in response.text
+    assert response.headers["cache-control"] == "no-store"
 
 
 def test_logout_redirects_through_central_idp(monkeypatch):
@@ -83,3 +85,14 @@ def test_logout_without_session_redirects_locally():
     assert response.status_code == 303
     assert response.headers["location"] == "/login"
     assert "set-cookie" not in response.headers
+
+
+
+def test_duplicate_callback_returns_to_authenticated_dashboard(monkeypatch):
+    monkeypatch.setattr(auth, "CLIENT_SECRET", "test-secret")
+    client = make_client()
+    client.cookies.set(auth.ACCESS_COOKIE, "already-signed-in")
+    response = client.get("/oauth/callback?code=already-used&state=old", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/"
+    assert response.headers["cache-control"] == "no-store"

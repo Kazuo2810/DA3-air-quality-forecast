@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 IDP_URL = os.getenv("AUTH_SERVICE_URL", "https://shared-auth-1cvp.onrender.com").rstrip("/")
 CLIENT_ID = os.getenv("OAUTH_CLIENT_ID", "da3-web")
@@ -40,7 +40,7 @@ def _cookie_options():
 
 @router.get("/login")
 def login():
-    return RedirectResponse("/oauth/login", status_code=303)
+    return RedirectResponse("/oauth/login", status_code=303, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/oauth/login")
@@ -64,10 +64,31 @@ def oauth_login():
     response = RedirectResponse(
         IDP_URL + "/oauth/authorize?" + urlencode(params),
         status_code=303,
+        headers={"Cache-Control": "no-store"},
     )
     response.set_cookie(STATE_COOKIE, state, max_age=300, **_cookie_options())
     response.set_cookie(VERIFIER_COOKIE, verifier, max_age=300, **_cookie_options())
     return response
+
+
+def login_restart(request: Request):
+    headers = {"Cache-Control": "no-store"}
+    if request.cookies.get(ACCESS_COOKIE):
+        # The dashboard still verifies the session before showing any data.
+        return RedirectResponse("/", status_code=303, headers=headers)
+    return HTMLResponse(
+        """<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập lại · DA3</title><link rel="stylesheet" href="/static/styles.css"></head>
+<body><main><section class="panel">
+<h1>Phiên đăng nhập không còn hiệu lực</h1>
+<p>Mở một lượt đăng nhập mới để tiếp tục sử dụng DA3.</p>
+<a href="/login">Đăng nhập lại</a>
+</section></main></body></html>""",
+        status_code=400,
+        headers=headers,
+    )
 
 
 @router.get("/oauth/callback")
@@ -80,7 +101,7 @@ async def oauth_callback(request: Request):
     expected_state = request.cookies.get(STATE_COOKIE, "")
     verifier = request.cookies.get(VERIFIER_COOKIE, "")
     if not code or not expected_state or not state or not hmac.compare_digest(state, expected_state) or not verifier:
-        raise HTTPException(400, "OAuth callback state hoặc code không hợp lệ.")
+        return login_restart(request)
     redirect_uri = PUBLIC_BASE_URL + "/oauth/callback"
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=4)) as client:
@@ -96,15 +117,17 @@ async def oauth_callback(request: Request):
             )
     except httpx.RequestError:
         raise HTTPException(503, "Không thể kết nối Shared Auth để đổi authorization code.") from None
+    if upstream.status_code == 400:
+        return login_restart(request)
     if not upstream.is_success:
-        raise HTTPException(401 if upstream.status_code == 400 else 502, "Shared Auth từ chối authorization code.")
+        raise HTTPException(502, "Shared Auth từ chối authorization code.")
     try:
         token_data = upstream.json()
         access_token = token_data["access_token"]
         expires_in = max(60, min(int(token_data.get("expires_in", 3600)), 86400))
     except (ValueError, KeyError, TypeError):
         raise HTTPException(502, "Shared Auth trả về token response không hợp lệ.") from None
-    response = RedirectResponse("/", status_code=303)
+    response = RedirectResponse("/", status_code=303, headers={"Cache-Control": "no-store"})
     response.set_cookie(ACCESS_COOKIE, access_token, max_age=expires_in, **_cookie_options())
     response.delete_cookie(STATE_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
     response.delete_cookie(VERIFIER_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
@@ -128,6 +151,8 @@ def oauth_logout(request: Request):
         status_code=303,
     )
     response.set_cookie(LOGOUT_STATE_COOKIE, state, max_age=300, **_cookie_options())
+    response.delete_cookie(STATE_COOKIE, **_cookie_options())
+    response.delete_cookie(VERIFIER_COOKIE, **_cookie_options())
     response.delete_cookie(ACCESS_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
     return response
 
