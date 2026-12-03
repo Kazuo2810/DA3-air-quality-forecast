@@ -3,7 +3,7 @@
     "station": "Aotizhongxin",
     "baseline": "current_pm25",
     "model_mae": 10.705134366926936,
-    "model_rmse": 20.307659558975697,
+    "model_rmse": 20.3076595589757,
     "baseline_mae": 11.562053879806585,
     "baseline_rmse": 22.147268379222165,
     "r2": 0.9580660460963507
@@ -29,7 +29,7 @@
   {
     "station": "Dongsi",
     "baseline": "current_pm25",
-    "model_mae": 11.61201818228013,
+    "model_mae": 11.612018182280131,
     "model_rmse": 23.182487767512118,
     "baseline_mae": 12.450840432880497,
     "baseline_rmse": 25.238462072087877,
@@ -48,7 +48,7 @@
     "station": "Gucheng",
     "baseline": "current_pm25",
     "model_mae": 10.855900399232679,
-    "model_rmse": 22.182448924701173,
+    "model_rmse": 22.18244892470117,
     "baseline_mae": 11.668662215058715,
     "baseline_rmse": 24.34915169197506,
     "r2": 0.9567084027158868
@@ -66,7 +66,7 @@
     "station": "Nongzhanguan",
     "baseline": "current_pm25",
     "model_mae": 10.871884485167483,
-    "model_rmse": 21.39003344170246,
+    "model_rmse": 21.390033441702457,
     "baseline_mae": 11.822703200552613,
     "baseline_rmse": 23.139696293479208,
     "r2": 0.9585867415753881
@@ -74,7 +74,7 @@
   {
     "station": "Shunyi",
     "baseline": "current_pm25",
-    "model_mae": 10.723844402935466,
+    "model_mae": 10.723844402935464,
     "model_rmse": 21.067207446241973,
     "baseline_mae": 11.840202624913655,
     "baseline_rmse": 23.298699118458952,
@@ -83,7 +83,7 @@
   {
     "station": "Tiantan",
     "baseline": "current_pm25",
-    "model_mae": 10.716021099839907,
+    "model_mae": 10.716021099839908,
     "model_rmse": 19.8812923831276,
     "baseline_mae": 11.636656688924706,
     "baseline_rmse": 21.885937119767288,
