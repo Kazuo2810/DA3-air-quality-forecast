@@ -18,8 +18,6 @@ on:
       - "app/feature_builder.py"
       - "app/stacking.py"
       - "training/**"
-      - "requirements.txt"
-      - "requirements-model.txt"
 
 permissions:
   contents: write

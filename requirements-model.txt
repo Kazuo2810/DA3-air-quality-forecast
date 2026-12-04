@@ -1,5 +1,6 @@
 # Keep the serving version equal to the version recorded in current trusted artifacts.
-fastapi>=0.115,<1
+fastapi==0.141.1
+starlette==1.6.0
 uvicorn[standard]>=0.30
 pandas>=2.2
 numpy>=1.26
