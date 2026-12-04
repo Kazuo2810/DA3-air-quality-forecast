@@ -69,6 +69,46 @@ async def backfill(state, model, horizon, history=None):
         await store_forecasts(state, history)
 
 
+async def append_with_recovery(state, event, model, horizon, history=None):
+    """Recover missing simulator events before advancing the local sequence."""
+    sequence = event.get("sequence")
+    session_id = event.get("session_id")
+    same_session = session_id is None or session_id == state.session_id
+    if (
+        same_session
+        and isinstance(sequence, int)
+        and isinstance(state.last_sequence, int)
+        and sequence > state.last_sequence + 1
+    ):
+        missing_from = state.last_sequence + 1
+        missing_to = sequence - 1
+        logger = logging.getLogger(__name__)
+        logger.warning(
+            "DA3 observation sequence gap detected: expected %s..%s before %s",
+            missing_from,
+            missing_to,
+            sequence,
+        )
+        await backfill(state, model, horizon, history)
+
+        # Never advance past a gap that the Simulator's HTTP event history
+        # could not repair. The next WebSocket event will retry backfill.
+        same_session = session_id is None or session_id == state.session_id
+        if (
+            same_session
+            and isinstance(state.last_sequence, int)
+            and state.last_sequence < sequence - 1
+        ):
+            state.last_error = (
+                f"observation_sequence_gap: expected {state.last_sequence + 1}, "
+                f"received {sequence}; HTTP backfill did not close the gap"
+            )
+            logger.error(state.last_error)
+            return False
+
+    return state.append(event)
+
+
 async def consume(state, model, horizon, history=None):
     delay = RECONNECT_MIN_SECONDS
     logger = logging.getLogger(__name__)
@@ -96,7 +136,9 @@ async def consume(state, model, horizon, history=None):
                     batch = events(payload) or ([payload] if isinstance(payload, dict) else [])
                     updated = False
                     for event in batch:
-                        if state.append(event):
+                        if await append_with_recovery(
+                            state, event, model, horizon, history
+                        ):
                             updated = True
                     if updated:
                         await asyncio.to_thread(state.predict, model, horizon)
