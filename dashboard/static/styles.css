@@ -140,3 +140,34 @@ header, main { max-width: 1480px; }
   flex-wrap: wrap;
   gap: 12px;
 }
+
+.station-map {
+ position: relative;
+ min-height: 340px;
+ overflow: auto;
+ border: 1px solid #b6c8db;
+ border-radius: 12px;
+ background-color: #eaf3f7;
+ background-image: linear-gradient(#abc0d133 1px, transparent 1px), linear-gradient(90deg, #abc0d133 1px, transparent 1px);
+ background-size: 20% 20%;
+}
+.station-map .map-station {
+ position: absolute;
+ transform: translate(-50%, -50%);
+ color: #123252;
+ background: #ffffff;
+ border: 1px solid #6987a2;
+ padding: 0;
+ width: 15px;
+ height: 15px;
+ border-radius: 50%;
+}
+.station-map .map-station[data-available="false"] { opacity: .65; }
+.station-map .map-station[aria-pressed="true"] { color: #fff; background: #154d85; z-index: 1; }
+.station-map .map-station:focus-visible { z-index: 2; outline: 2px solid #a24900; }
+.alert-exceeded { color: #8e251e; font-weight: bold; }
+#threshold { max-width: 10rem; }
+@media (max-width: 560px) {
+ .station-map { min-width: 480px; }
+ .station-map-scroll { overflow-x: auto; }
+}

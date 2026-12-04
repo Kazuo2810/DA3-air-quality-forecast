@@ -28,14 +28,14 @@ def events(payload):
 
 
 async def store_forecasts(state, history):
-    if history is None or not history.url:
-        return
     forecasts = [
         row.copy()
         for row in state.forecasts.values()
-        if row["source_sequence"] == state.last_sequence
+        if row.get("source_sequence") == state.last_sequence
     ]
-    if not forecasts:
+    if hasattr(state, "verification"):
+        state.verification.add(row for row in forecasts if "source_session_id" in row)
+    if not forecasts or history is None or not history.url:
         return
     try:
         await asyncio.to_thread(history.save, forecasts)

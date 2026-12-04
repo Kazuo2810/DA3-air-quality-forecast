@@ -114,3 +114,28 @@ Nếu deploy Gateway ở chế độ remote, `requirements-gateway.txt` đủ đ
 gateway và tạo feature. `requirements-model.txt` dùng cho Model API.
 `requirements.txt` cài cả hai để chạy thử hoặc huấn luyện. Cấu hình build hiện
 hữu cũng chấp nhận tệp tổng hợp này.
+
+## Đối chiếu replay và dự báo 3–6 giờ
+
+Dashboard chụp cùng một snapshot khi so sánh Random Forest, Voting, Stacking
+và mốc giữ nguyên số đo PM2.5. Dự báo được đối chiếu với số đo gốc theo phiên,
+trạm và giờ mục tiêu. Số đo thiếu được bỏ qua; bảng và biểu đồ hiển thị MAE trên
+các cặp đã ghép. Đối chiếu theo phiên dùng bộ nhớ giới hạn của Gateway; người
+dùng vẫn có thể mở lịch sử dự báo 1 giờ đã lưu trong PostgreSQL.
+
+Với 3 và 6 giờ, Model API Random Forest cũng cung cấp hai mô hình Ridge trực
+tiếp, mỗi mô hình được fit và đánh giá riêng. Gateway chọn chúng theo khoảng
+dự báo. Chạy `python training/download_dataset.py` rồi
+`python -m training.train_horizons` để tái tạo `artifacts/direct_horizons.json`.
+Tập huấn luyện chứa nhãn trước 2016-01-01; gốc dự báo trên tập test bắt đầu từ
+2016-09-01. Nhãn ở giờ mục tiêu lấy từ số đo gốc, bỏ mẫu thiếu nhãn.
+
+| Khoảng | Mẫu test | MAE Ridge / mốc giữ nguyên | RMSE Ridge / mốc giữ nguyên |
+|---|---:|---:|---:|
+| 3 giờ | 51.027 | 24,49 / 24,93 | 42,74 / 45,92 |
+| 6 giờ | 50.991 | 37,12 / 38,45 | 59,39 / 66,13 |
+
+Đơn vị MAE và RMSE là µg/m³. Tin cảnh báo chỉ xuất hiện trong dashboard khi
+dự báo mô phỏng vượt ngưỡng. Ngưỡng được lưu theo tài khoản, theo trạm trên
+trình duyệt đang dùng. Bản đồ dùng lưới tọa độ xấp xỉ, với 12 vị trí từ
+[bảng S1 của Zhang và cộng sự](https://aaqr.org/articles/aaqr-20-03-baq-0108_suppl.pdf#page=6).

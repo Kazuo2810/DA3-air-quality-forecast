@@ -17,7 +17,10 @@ on:
     paths:
       - "app/feature_builder.py"
       - "app/stacking.py"
-      - "training/**"
+      - "training/train_models.py"
+      - "training/prepare_training_data.py"
+      - "training/download_dataset.py"
+      - "training/evaluate.py"
 
 permissions:
   contents: write

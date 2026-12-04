@@ -6,6 +6,20 @@ let lastHealth;
 const main = document.querySelector("main[data-page]");
 let activePage = main.dataset.page;
 let selected = "";
+const horizonSelect = $("horizonSelect");
+const currentHours = () => horizonSelect.value;
+const alertKey = station => "da3:threshold:" + $("dashboardLayout").dataset.userId + ":" + station;
+const mapCoordinates = {
+ Aotizhongxin: [116.407, 40.003], Changping: [116.230, 40.195], Dingling: [116.170, 40.287],
+ Dongsi: [116.434, 39.952], Guanyuan: [116.361, 39.943], Gucheng: [116.225, 39.928],
+ Huairou: [116.644, 40.394], Nongzhanguan: [116.473, 39.972], Shunyi: [116.720, 40.144],
+ Tiantan: [116.434, 39.875], Wanliu: [116.315, 39.993], Wanshouxigong: [116.366, 39.867]
+};
+const mapButtons = new Map();
+let comparisonRows = [];
+let comparisonRequest = 0;
+let comparisonPending = false;
+
 
 const modelSelect = $("modelSelect");
 let preferenceTimer;
@@ -61,6 +75,9 @@ function draw() {
  $("observed").textContent = fmt(forecast?.observed_pm25);
  $("predicted").textContent = fmt(forecast?.predicted_pm25);
  $("horizon").textContent = forecast?.horizon_hours ?? "—";
+ setText("forecastColumn", "Dự báo +" + currentHours() + " giờ");
+ drawMap(forecast);
+ drawAlert(forecast);
  const body = $("forecastRows");
  body.replaceChildren();
  for (const row of all) {
@@ -82,12 +99,18 @@ function showModelMetrics(model) {
  const selected = model.key;
  const number = (value, digits) => Number.isFinite(value) ? value.toFixed(digits) : "—";
  const summary = document.createElement("p");
- const test = metrics.test_by_model?.find(row => row.model === selected) ||
+ const test = (selected.startsWith("ridge-") ? metrics : null) || metrics.test_by_model?.find(row => row.model === selected) ||
   (metrics.selected_model === selected ? metrics.test : undefined);
  summary.textContent = (model.model_version ? "Phiên bản " + model.model_version + " · " : "") +
   (test ? "Tập test: MAE " + number(test.mae, 2) + " · RMSE " +
    number(test.rmse, 2) + " µg/m³ · R² " + number(test.r2, 3) : "Chưa có chỉ số tập test.");
  root.replaceChildren(summary);
+ if (test?.baseline) {
+  const baseline = document.createElement("p");
+  baseline.textContent = "Mốc giữ nguyên PM2.5 · MAE " + number(test.baseline.mae, 2) +
+   " · RMSE " + number(test.baseline.rmse, 2) + " µg/m³ · " + test.count + " mẫu test.";
+  root.append(baseline);
+ }
  const results = metrics["validation"];
  if (!Array.isArray(results) || !results.length) return;
  const table = document.createElement("table");
@@ -125,10 +148,11 @@ async function refresh() {
  refreshing = true;
  const selection = modelSelection;
  const key = $("modelSelect").value;
+ const hours = currentHours();
  $("refresh").disabled = true;
  try {
   const [health, latest] = await Promise.all([
-   get("/health"), get("/api/v1/forecasts/latest?" + new URLSearchParams(key ? {model: key} : {}))
+   get("/health"), get("/api/v1/forecasts/latest?" + new URLSearchParams(key ? {model: key, hours} : {hours}))
   ]);
   if (selection !== modelSelection) return;
   const model = latest.model;
@@ -139,8 +163,8 @@ async function refresh() {
   if (activePage === "evaluation") drawEvaluation(model, health);
   const stations = [...new Set(all.map(row => row.station))].sort();
   if (stations.length && $("stationSelect")) {
-   if (!stations.includes(selected)) selected = stations[0];
-   $("stationSelect").replaceChildren(...stations.map(station => new Option(station, station)));
+   if (!selected) selectStation(stations[0], false);
+   $("stationSelect").replaceChildren(...[...new Set([...Object.keys(mapCoordinates), ...stations])].sort().map(station => new Option(station, station)));
    $("stationSelect").value = selected;
   }
   $("updatedAt").textContent = "Cập nhật " + localTime(Date.now(), {
@@ -148,6 +172,7 @@ async function refresh() {
   });
   draw();
   if (activePage === "history") await refreshHistory();
+  if (activePage === "forecast" && comparisonPending) await updateComparison();
  } catch {
   if (selection !== modelSelection) return;
   $("connection").textContent = requestingLogin ? "Đang chuyển đến trang đăng nhập…" :
@@ -227,12 +252,14 @@ async function refreshHistory() {
  }
  try {
   const latest = all.find(row => row.station === station);
-  const query = new URLSearchParams({limit: "48"});
-  if (latest) {
-   query.set("through", latest.forecast_time.slice(0, 19));
-   query.set("model_version", latest.model_version);
-  }
-  const {items} = await get("/api/v1/forecasts/history/" + encodeURIComponent(station) + "?" + query);
+  const stored = $("historySource").value === "database";
+  const hours = stored ? "1" : currentHours();
+  const query = new URLSearchParams(stored ? {limit: "48"} : {hours});
+  if (stored && latest?.horizon_hours === 1) query.set("model_version", latest.model_version);
+  const location = stored ? "/api/v1/forecasts/history/" : "/api/v1/verification/";
+  const report = await get(location + encodeURIComponent(station) + "?" + query);
+  const items = report.items.filter(row => stored || row.model_version === latest?.model_version)
+   .sort((left, right) => right.forecast_time.localeCompare(left.forecast_time));
   if (request !== historyRequest) return;
   body.replaceChildren();
   const matched = items.filter(row => Number.isFinite(row.absolute_error));
@@ -263,7 +290,7 @@ async function refreshHistory() {
      labels: rows.map(row => observationTime(row.forecast_time)),
      datasets: [
       {label: "Quan trắc", data: rows.map(row => row.actual_pm25), borderColor: "#3679dc", backgroundColor: "#dceaff", tension: .18},
-      {label: "Dự báo +1h", data: rows.map(row => row.predicted_pm25), borderColor: "#e49a13", backgroundColor: "#fff0c7", tension: .18}
+      {label: "Dự báo +" + hours + " giờ", data: rows.map(row => row.predicted_pm25), borderColor: "#e49a13", backgroundColor: "#fff0c7", tension: .18}
      ]
    };
    if (historyChart) {
@@ -285,11 +312,130 @@ async function refreshHistory() {
   status.textContent = "Chưa tải được lịch sử dự báo.";
  }
 }
-$("stationSelect")?.addEventListener("change", event => {
- selected = event.target.value;
- savePreferences();
+function selectStation(station, persist = true) {
+ if (station !== selected) {
+  selected = station;
+  comparisonRequest += 1;
+  comparisonRows = [];
+  comparisonPending = false;
+  $("compareRows").replaceChildren();
+  $("compareModels").disabled = !selected;
+  setText("compareStatus", "Chọn trạm rồi chạy so sánh.");
+  $("threshold").value = localStorage.getItem(alertKey(selected)) || "";
+ }
+ if (persist) {
+  $("stationSelect").value = selected;
+  savePreferences();
+  draw();
+  refreshHistory();
+ }
+}
+
+function drawMap(forecast) {
+ for (const [name, [longitude, latitude]] of Object.entries(mapCoordinates)) {
+  let button = mapButtons.get(name);
+  if (!button) {
+   button = document.createElement("button");
+   button.type = "button";
+   button.className = "map-station";
+   button.setAttribute("aria-label", name);
+   button.style.left = (8 + (longitude - 116.17) / .55 * 84) + "%";
+   button.style.top = (10 + (40.394 - latitude) / .527 * 80) + "%";
+   button.onclick = () => selectStation(name);
+   $("stationMap").append(button);
+   mapButtons.set(name, button);
+  }
+  const row = all.find(item => item.station === name);
+  button.title = name + " · Đo " + fmt(row?.observed_pm25) + " · Dự báo " + fmt(row?.predicted_pm25);
+  button.setAttribute("aria-pressed", String(name === selected));
+  button.dataset.available = String(Boolean(row));
+ }
+ setText("mapDetail", forecast
+  ? selected + " · Quan trắc " + fmt(forecast.observed_pm25) + " lúc " + observationTime(forecast.observation_time) +
+    " · Dự báo " + fmt(forecast.predicted_pm25) + " µg/m³ lúc " + observationTime(forecast.forecast_time)
+  : (selected ? selected + " · Chưa có số liệu cho lần cập nhật này." : "Chọn một trạm."));
+}
+
+function drawAlert(forecast) {
+ const threshold = Number(localStorage.getItem(alertKey(selected)));
+ const exceeded = Boolean(forecast && threshold > 0 && forecast.predicted_pm25 > threshold);
+ $("alertStatus").classList.toggle("alert-exceeded", exceeded);
+ setText("alertStatus", !threshold ? "Đặt ngưỡng để theo dõi dự báo mô phỏng." :
+  !forecast ? "Chưa có dự báo để so với ngưỡng." :
+  exceeded ? "Cảnh báo mô phỏng: dự báo " + fmt(forecast.predicted_pm25) + " vượt ngưỡng " + threshold + " µg/m³." :
+  "Dự báo mô phỏng chưa vượt ngưỡng " + threshold + " µg/m³.");
+}
+
+$("thresholdForm").onsubmit = event => {
+ event.preventDefault();
+ if (!selected) return;
+ const value = $("threshold").value;
+ if (value) localStorage.setItem(alertKey(selected), value);
+ else localStorage.removeItem(alertKey(selected));
+ drawAlert(all.find(row => row.station === selected));
+};
+
+function renderComparison() {
+ const body = $("compareRows");
+ body.replaceChildren();
+ for (const row of comparisonRows) {
+  const tr = body.insertRow();
+  for (const value of [row.label, fmt(row.predicted_pm25), fmt(row.actual_pm25), fmt(row.absolute_error)]) {
+   tr.insertCell().textContent = value;
+  }
+ }
+}
+
+async function updateComparison() {
+ if (!comparisonPending || !selected) return;
+ const request = comparisonRequest;
+ try {
+  const query = new URLSearchParams({target: comparisonRows[0].forecast_time});
+  const {items} = await get("/api/v1/verification/" + encodeURIComponent(selected) + "?" + query);
+  if (request !== comparisonRequest) return;
+  comparisonRows = comparisonRows.map(row => {
+   const match = items.find(item => item.forecast_time === row.forecast_time &&
+    item.source_session_id === row.source_session_id && item.model_version === row.model_version);
+   return match ? {...row, actual_pm25: match.actual_pm25, absolute_error: match.absolute_error} : row;
+  });
+  renderComparison();
+  comparisonPending = comparisonRows.some(row => row.actual_pm25 == null);
+ } catch {}
+}
+
+$("compareModels").onclick = async () => {
+ if (!selected) return;
+ const request = ++comparisonRequest;
+ const button = $("compareModels");
+ button.disabled = true;
+ setText("compareStatus", "Đang chạy các mô hình trên cùng một snapshot…");
+ try {
+  const {items, unavailable} = await get("/api/v1/comparison/" + encodeURIComponent(selected));
+  if (request !== comparisonRequest) return;
+  comparisonRows = items;
+  comparisonPending = items.length > 0;
+  renderComparison();
+  setText("compareStatus", (items.length ? "Dự báo tới " + observationTime(items[0].forecast_time) +
+   ". Thực đo sẽ tự bổ sung khi đến đúng giờ trong cùng phiên." : "Chưa nhận được dự báo.") +
+   (unavailable.length ? " API chưa phản hồi: " + unavailable.join(", ") + "." : ""));
+  await updateComparison();
+ } catch {
+  if (request === comparisonRequest) setText("compareStatus", "Chưa chạy được so sánh. Hãy thử lại.");
+ } finally {
+  if (request === comparisonRequest) button.disabled = false;
+ }
+};
+
+$("stationSelect")?.addEventListener("change", event => selectStation(event.target.value));
+$("historySource").addEventListener("change", refreshHistory);
+horizonSelect.addEventListener("change", () => {
+ modelSelect.disabled = currentHours() !== "1";
+ modelSelection += 1;
+ historyRequest += 1;
+ all = [];
+ lastModel = undefined;
  draw();
- refreshHistory();
+ refresh();
 });
 $("modelSelect").addEventListener("change", event => {
  savePreferences();
@@ -357,7 +503,7 @@ if (activePage === "evaluation") showStationComparison();
 async function startDashboard() {
  try {
   const preferences = await get("/api/v1/preferences");
-  selected = preferences.station || "";
+  selectStation(preferences.station || "", false);
   if (Array.from(modelSelect.options).some(option => option.value === preferences.model_key)) {
    modelSelect.value = preferences.model_key;
   }

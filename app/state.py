@@ -6,11 +6,13 @@ import math
 import pandas as pd
 
 from .feature_builder import build_latest
+from .replay_verification import ReplayVerification
 
 
 class RealtimeState:
     def __init__(self, size=48, model_version=None):
         self.model_version = model_version
+        self.verification = ReplayVerification()
         self.buffers = defaultdict(lambda: deque(maxlen=size))
         self.forecasts = {}
         self.session_id = None
@@ -42,7 +44,9 @@ class RealtimeState:
         for item in obs:
             row = normalize(item, ts)
             if row.get("source_datetime") is not None:
-                self.buffers[str(row.get("station", "unknown"))].append(row)
+                station = str(row.get("station", "unknown"))
+                self.buffers[station].append(row)
+                self.verification.observe(self.session_id, station, row["source_datetime"], row.get("pm25"))
 
         if seq is not None:
             self.last_sequence = seq

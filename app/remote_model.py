@@ -62,11 +62,14 @@ class RemoteModelService:
             return (response.text or "No response body")[:500]
 
     def predict(self, rows):
+        return self._predict(rows)
+
+    def _predict(self, rows, horizon=None):
         if not rows:
             return []
         try:
             response = self.client.post(
-                self.base_url + "/predict/batch",
+                self.base_url + (f"/predict/horizons/{horizon}" if horizon else "/predict/batch"),
                 json={"rows": rows},
                 headers={"X-Model-API-Key": self.token},
                 timeout=httpx.Timeout(15, connect=3),
@@ -95,6 +98,8 @@ class RemoteModelService:
                 raise ValueError("invalid prediction value")
         except (ValueError, TypeError):
             raise RuntimeError(f"DA3 Model API {self.model_key} returned invalid predictions.") from None
+        if horizon:
+            return predictions, version, payload.get("metrics", {})
         if version != self.model_version:
             self.refresh_metadata()
             if version != self.model_version:
@@ -102,3 +107,18 @@ class RemoteModelService:
                     f"DA3 Model API {self.model_key} changed version during prediction; retry."
                 )
         return predictions
+
+
+class RemoteHorizon:
+    def __init__(self, remote, hours):
+        from .horizons import COLUMNS
+
+        self.remote = remote
+        self.hours = hours
+        self.feature_columns = COLUMNS
+        self.model_version = None
+        self.metrics = {}
+
+    def predict(self, rows):
+        result, self.model_version, self.metrics = self.remote._predict(rows, self.hours)
+        return result

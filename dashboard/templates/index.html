@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
-  <link rel="stylesheet" href="/static/styles.css?v=nav-2">
-  <script src="/static/dashboard.js?v=identity-3" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=replay-4">
+  <script src="/static/dashboard.js?v=replay-4" defer></script>
 </head>
 <body>
-<div class="dashboard-layout" id="dashboardLayout">
+<div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
   <aside class="sidebar" aria-label="Thanh điều hướng DA3">
     <button id="sidebarToggle" type="button" aria-controls="sidebarNav" aria-expanded="true"
             aria-label="Thu gọn thanh điều hướng">☰</button>
@@ -47,6 +47,10 @@
           <option value="">Mô hình mặc định</option>
           {% endfor %}
         </select>
+        <label for="horizonSelect">Khoảng dự báo</label>
+        <select id="horizonSelect">
+          <option value="1">1 giờ</option><option value="3">3 giờ · Ridge</option><option value="6">6 giờ · Ridge</option>
+        </select>
         <button id="refresh" type="button">Làm mới</button>
         <span id="updatedAt" role="status">Đang tải dữ liệu…</span>
         <span id="preferenceStatus" role="status"></span>
@@ -58,9 +62,33 @@
         <article><span>Khoảng dự báo</span><div><b id="horizon">—</b> giờ</div></article>
       </section>
       <section class="panel">
+        <h2>Bản đồ 12 trạm Bắc Kinh</h2>
+        <p>Chọn một trạm để xem số đo và dự báo. Các vị trí dùng tọa độ xấp xỉ.</p>
+        <div class="station-map-scroll"><div id="stationMap" class="station-map" role="group" aria-label="Các trạm quan trắc Bắc Kinh"></div></div>
+        <p id="mapDetail" role="status"></p>
+      </section>
+      <section class="panel">
+        <h2>Cảnh báo theo ngưỡng cá nhân</h2>
+        <form id="thresholdForm" class="station-toolbar">
+          <label for="threshold">Ngưỡng cho trạm đang chọn (µg/m³)</label>
+          <input id="threshold" type="number" min="1" max="1000" step="1" placeholder="Ví dụ 75">
+          <button type="submit">Lưu ngưỡng</button>
+        </form>
+        <p id="alertStatus" role="status">Đặt ngưỡng để theo dõi dự báo mô phỏng.</p>
+      </section>
+      <section class="panel">
+        <h2>So sánh cùng một giờ quan trắc</h2>
+        <button id="compareModels" type="button">So sánh ba mô hình +1 giờ</button>
+        <p id="compareStatus" role="status">Chọn trạm rồi chạy so sánh.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Mô hình</th><th>Dự báo</th><th>Thực đo</th><th>Sai số tuyệt đối</th></tr></thead>
+          <tbody id="compareRows"></tbody>
+        </table></div>
+      </section>
+      <section class="panel">
         <h2>Bảng dự báo</h2>
         <div class="scroll"><table>
-          <thead><tr><th>Trạm</th><th>Thời điểm</th><th>PM2.5 hiện tại</th><th>Dự báo +1h</th></tr></thead>
+          <thead><tr><th>Trạm</th><th>Thời điểm</th><th>PM2.5 hiện tại</th><th id="forecastColumn">Dự báo +1 giờ</th></tr></thead>
           <tbody id="forecastRows"></tbody>
         </table></div>
       </section>
@@ -68,6 +96,9 @@
       <div data-view="history"{% if page != "history" %} hidden{% endif %}>
       <section class="panel">
         <h2>Biểu đồ quan trắc và dự báo</h2>
+        <label for="historySource">Nguồn lịch sử</label>
+        <select id="historySource"><option value="replay">Phiên mô phỏng hiện tại</option>
+          <option value="database">Lịch sử đã lưu · dự báo 1 giờ</option></select>
         <div class="chart station-chart"><canvas id="historyChart" aria-label="PM2.5 quan trắc và dự báo theo thời gian" role="img"></canvas></div>
       </section>
       <section class="panel">

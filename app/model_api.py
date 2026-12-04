@@ -6,7 +6,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import joblib
 import numpy as np
@@ -15,6 +15,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .model_release import release_paths
+from .horizons import HorizonModel, HORIZONS
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED_MODELS = {"random_forest", "voting", "stacking"}
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI):
         app.state.metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.is_file() else {}
         with model_path.open("rb") as artifact:
             digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
+    app.state.horizons = {hours: HorizonModel(hours) for hours in HORIZONS} if MODEL_KEY == "random_forest" else {}
     app.state.model_key = MODEL_KEY
     app.state.model_version = f"{MODEL_VERSION}-{MODEL_KEY}-{digest}"
     yield
@@ -151,3 +153,16 @@ def evaluation():
         "validation": validation,
         "test": test,
     }
+
+
+@app.post("/predict/horizons/{hours}", dependencies=[Depends(require_service_auth)])
+def predict_horizon(hours: Literal["3", "6"], payload: BatchPayload):
+    model = getattr(app.state, "horizons", {}).get(int(hours))
+    if model is None:
+        raise HTTPException(404, "This Model API does not serve direct horizons.")
+    try:
+        values = model.predict(payload.rows)
+    except (TypeError, ValueError, KeyError):
+        raise HTTPException(422, "Invalid direct-horizon features.") from None
+    return {"model_key": app.state.model_key, "model_version": model.model_version,
+            "predictions": values, "metrics": model.metrics}

@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
 from .config import *
-from .remote_model import RemoteModelService
+from .remote_model import RemoteModelService, RemoteHorizon
 from .state import RealtimeState
 from .consumer import consume, store_forecasts
 from .forecast_history import ForecastHistory
@@ -66,7 +66,8 @@ def load_forecast_model(model_key=None):
     local = ModelService(path, FEATURE_COLUMNS_PATH, METRICS_PATH)
     with path.open("rb") as artifact:
         digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
-    return local, f"{MODEL_VERSION}-{digest}"
+    local.model_version = f"{MODEL_VERSION}-{digest}"
+    return local, local.model_version
 
 
 async def run_forecaster(app):
@@ -152,7 +153,7 @@ DASHBOARD_PAGES = {
 @app.get("/evaluation", response_class=HTMLResponse)
 async def dashboard(request: Request, response: Response):
     try:
-        await current_user(request, response)
+        user = await current_user(request, response)
     except HTTPException as exc:
         if exc.status_code == 401:
             return RedirectResponse("/login", status_code=303)
@@ -160,6 +161,7 @@ async def dashboard(request: Request, response: Response):
     page, title = DASHBOARD_PAGES[request.url.path]
     return templates.TemplateResponse(request=request, name="index.html", context={
         "page": page,
+        "local_user_id": user.get("id", ""),
         "title": title,
         "model_options": [(key, MODEL_LABELS[key]) for key in configured_model_keys()],
         "default_model": default_model_key(),
@@ -333,6 +335,9 @@ async def alternative_forecast(model_key):
         if not snapshot.forecasts:
             raise HTTPException(503, "Mô hình chưa trả được dự báo.")
         await store_forecasts(snapshot, app.state.history)
+        app.state.state.verification.add(
+            row for row in snapshot.forecasts.values() if "source_session_id" in row
+        )
         result = forecast_response(snapshot, model_key, model)
         app.state.alternative_forecasts[model_key] = (observation_id, result)
         return result
@@ -354,7 +359,10 @@ def forecast_response(state, model_key, model):
 
 
 @app.get("/api/v1/forecasts/latest")
-async def latest(model: str | None = Query(None), user: dict = Depends(current_user)):
+async def latest(model: str | None = Query(None), hours: Literal["1", "3", "6"] = "1",
+                 user: dict = Depends(current_user)):
+    if hours != "1":
+        return await direct_forecast(int(hours))
     default_key = default_model_key()
     if model and model != default_key:
         return await alternative_forecast(model)
@@ -383,3 +391,93 @@ def station(station: str, user: dict = Depends(current_user)):
             "Chưa có dự báo cho trạm này; hệ thống có thể đang warming_up.",
         )
     return app.state.state.forecasts[station]
+
+
+def source_snapshot(source, station=None):
+    snapshot = RealtimeState(BUFFER_HOURS)
+    snapshot.session_id = source.session_id
+    snapshot.last_sequence = source.last_sequence
+    snapshot.last_event_at = source.last_event_at
+    snapshot.buffers.update({
+        name: deque(rows) for name, rows in source.buffers.items() if station is None or name == station
+    })
+    return snapshot
+
+
+async def direct_forecast(hours):
+    key = f"ridge-{hours}h"
+    source = app.state.state
+    lock = app.state.alternative_locks.setdefault(key, asyncio.Lock())
+    async with lock:
+        identity = (source.session_id, source.last_sequence, source.last_event_at)
+        cached = app.state.alternative_forecasts.get(key)
+        if cached and cached[0] == identity:
+            return cached[1]
+        snapshot = source_snapshot(source)
+        if os.getenv("DA3_MODEL_API_URLS", "").strip():
+            remote = app.state.model if default_model_key() == "random_forest" else None
+            if remote is None:
+                async with app.state.alternative_locks.setdefault("random_forest", asyncio.Lock()):
+                    remote = app.state.alternative_models.get("random_forest")
+                    if remote is None:
+                        try:
+                            remote, _ = await asyncio.to_thread(load_forecast_model, "random_forest")
+                        except RuntimeError as exc:
+                            raise HTTPException(503, "Model API dự báo xa đang khởi động.") from exc
+                        app.state.alternative_models["random_forest"] = remote
+            model = RemoteHorizon(remote, hours)
+        else:
+            from .horizons import HorizonModel
+
+            model = HorizonModel(hours)
+        await asyncio.to_thread(snapshot.predict, model, hours)
+        if not snapshot.forecasts:
+            raise HTTPException(503, "Chưa đủ dữ liệu cho dự báo xa.")
+        source.verification.add(snapshot.forecasts.values())
+        result = forecast_response(snapshot, key, model)
+        result["model"]["label"] = f"Ridge trực tiếp {hours} giờ"
+        app.state.alternative_forecasts[key] = (identity, result)
+        return result
+
+
+@app.get("/api/v1/verification/{station}")
+async def verification(station: str, hours: Literal["1", "3", "6"] = "1", target: datetime | None = None,
+                 user: dict = Depends(current_user)):
+    source = app.state.state
+    return source.verification.report(source.session_id, station, int(hours), target)
+
+
+@app.get("/api/v1/comparison/{station}")
+async def comparison(station: str, user: dict = Depends(current_user)):
+    source = app.state.state
+    snapshot = source_snapshot(source, station)
+    if len(snapshot.buffers.get(station, ())) < 25:
+        raise HTTPException(503, "Chưa đủ dữ liệu cho trạm.")
+    keys = configured_model_keys() or [default_model_key()]
+
+    async def predict(key):
+        result = source_snapshot(snapshot)
+        model = app.state.model if key == default_model_key() else None
+        if model is None:
+            async with app.state.alternative_locks.setdefault(key, asyncio.Lock()):
+                model = app.state.alternative_models.get(key)
+                if model is None:
+                    model, _ = await asyncio.to_thread(load_forecast_model, key)
+                    app.state.alternative_models[key] = model
+        await asyncio.to_thread(result.predict, model, 1)
+        return result.forecasts.get(station)
+
+    results = await asyncio.gather(*(predict(key) for key in keys), return_exceptions=True)
+    rows = []
+    unavailable = []
+    for key, row in zip(keys, results):
+        if not isinstance(row, dict):
+            unavailable.append(key)
+            continue
+        rows.append({**row, "label": MODEL_LABELS[key]})
+    if rows:
+        baseline = {**rows[0], "model_version": "persistence", "label": "Giữ nguyên PM2.5",
+                    "predicted_pm25": rows[0]["observed_pm25"]}
+        rows.append(baseline)
+        source.verification.add(rows)
+    return {"items": rows, "unavailable": unavailable}
