@@ -37,3 +37,16 @@ Workflow `.github/workflows/train-models.yml` tự tải dữ liệu UCI, tiền
 
 ## Shared Auth
 DA3 uses the central Identity Provider through OAuth 2.0 Authorization Code + PKCE. The web service stores the access token in an HttpOnly cookie and introspects it with the IdP before serving dashboard APIs. Set `AUTH_SERVICE_URL`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_REQUIRED_SCOPE`, `PUBLIC_BASE_URL` and `COOKIE_SECURE` in Render.
+
+DA3 has its own application user UUID, mapped from the central `(issuer, subject)` in `da3_app_users`.
+`GET/PUT /api/v1/preferences` stores station/model choices against that local ID.
+Configure `DA3_DATABASE_URL` for `da3_database` with a dedicated runtime role; keep the IdP database separate.
+The web service shares a bounded connection pool between local users and forecast history.
+Disable startup migrations with `DA3_MIGRATIONS_ENABLED=0` after privileged provisioning.
+
+The deployed architecture uses a Gateway/Dashboard plus three independent Model API services.
+Each Model API selects its own artifact with `MODEL_KEY` and requires its own `MODEL_API_TOKEN`.
+Use `requirements-model.txt` for lean model-only deployments; full Gateway dependencies are in `requirements.txt`.
+
+See [architecture and requirement mapping](docs/architecture.md) for responsibilities, independent training,
+database privileges, limitations, verification and corrections to the original PDF.

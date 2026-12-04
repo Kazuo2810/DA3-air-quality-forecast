@@ -1,0 +1,7 @@
+# Keep the serving version equal to the version recorded in current trusted artifacts.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+pandas>=2.2
+numpy>=1.26
+scikit-learn==1.9.1
+joblib>=1.4

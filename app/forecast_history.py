@@ -1,42 +1,18 @@
 """PostgreSQL storage for forecast history, enabled with DA3_DATABASE_URL."""
 
-import os
-from contextlib import contextmanager
+from .database import Database
 
 
 class ForecastHistory:
-    def __init__(self):
-        self.url = os.getenv("DA3_DATABASE_URL", "").strip()
+    def __init__(self, database=None):
+        self.database = database or Database()
+        self.url = self.database.url
 
-    @contextmanager
     def connect(self):
-        import psycopg
-        from psycopg.rows import dict_row
-
-        with psycopg.connect(self.url, connect_timeout=5, row_factory=dict_row) as connection:
-            yield connection
+        return self.database.connect()
 
     def initialize(self):
-        if not self.url:
-            return
-        with self.connect() as connection:
-            connection.execute("""
-                CREATE TABLE IF NOT EXISTS da3_forecasts (
-                    station text NOT NULL,
-                    forecast_time timestamp NOT NULL,
-                    observation_time timestamp NOT NULL,
-                    model_version text NOT NULL,
-                    predicted_pm25 double precision NOT NULL,
-                    observed_pm25 double precision,
-                    PRIMARY KEY (station, forecast_time, model_version)
-                )
-            """)
-
-            connection.execute("""
-                CREATE INDEX IF NOT EXISTS da3_forecasts_observation_idx
-                ON da3_forecasts (station, observation_time, forecast_time, model_version)
-                WHERE observed_pm25 IS NOT NULL
-            """)
+        self.database.initialize()
 
     def save(self, forecasts):
         if not self.url or not forecasts:

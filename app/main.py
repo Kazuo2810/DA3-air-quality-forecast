@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import json
 import os
+from time import perf_counter
 from contextlib import asynccontextmanager
 from collections import deque
 from datetime import datetime, timezone
@@ -10,6 +11,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
 
 from .config import *
 from .model_service import ModelService
@@ -18,6 +21,9 @@ from .state import RealtimeState
 from .consumer import consume, store_forecasts
 from .forecast_history import ForecastHistory
 from .auth import router as auth_router, current_user
+from .database import Database
+from .users import UserStore
+from .telemetry import RequestMetrics
 
 
 MODEL_LABELS = {
@@ -77,20 +83,24 @@ async def run_forecaster(app):
 async def lifespan(app):
     app.state.model = None
     app.state.model_error = None
-    app.state.history = ForecastHistory()
-    await asyncio.to_thread(app.state.history.initialize)
+    app.state.database = Database()
+    await asyncio.to_thread(app.state.database.initialize)
+    app.state.users = UserStore(app.state.database)
+    app.state.history = ForecastHistory(app.state.database)
     app.state.state = RealtimeState(BUFFER_HOURS)
     app.state.alternative_models = {}
     app.state.alternative_forecasts = {}
     app.state.alternative_locks = {key: asyncio.Lock() for key in configured_model_keys()}
     app.state.task = asyncio.create_task(run_forecaster(app))
-    yield
-
-    app.state.task.cancel()
     try:
-        await app.state.task
-    except asyncio.CancelledError:
-        pass
+        yield
+    finally:
+        app.state.task.cancel()
+        try:
+            await app.state.task
+        except asyncio.CancelledError:
+            pass
+        await asyncio.to_thread(app.state.database.close)
 
 
 app = FastAPI(
@@ -98,6 +108,20 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+request_metrics = RequestMetrics()
+
+
+@app.middleware("http")
+async def measure_requests(request: Request, call_next):
+    started = perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        request_metrics.record(route, status_code, (perf_counter() - started) * 1000)
 
 app.mount(
     "/static",
@@ -221,6 +245,43 @@ def station_metrics(user: dict = Depends(current_user)):
 @app.get("/api/v1/status")
 def status(user: dict = Depends(current_user)):
     return app.state.state.status()
+
+
+class Preferences(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    station: str | None = Field(default=None, max_length=100)
+    model_key: Literal["random_forest", "voting", "stacking"] = "random_forest"
+
+
+@app.get("/api/v1/preferences")
+def preferences(user: dict = Depends(current_user)):
+    return app.state.users.preferences(user["id"])
+
+
+@app.get("/api/v1/operations")
+def operations(user: dict = Depends(current_user)):
+    if not user.get("is_admin"):
+        raise HTTPException(403, "Chỉ quản trị viên được xem số liệu vận hành.")
+    database = app.state.database
+    with database.connect() as connection:
+        identity = dict(connection.execute(
+            "SELECT current_database() AS database, current_user AS role"
+        ).fetchone())
+    return {"database": {**identity, **database.status(), "pool": database.pool.get_stats()},
+            "requests": request_metrics.summary(), "sample_window": 512,
+            "forecast": app.state.state.status()}
+
+
+@app.put("/api/v1/preferences")
+def save_preferences(payload: Preferences, request: Request, user: dict = Depends(current_user)):
+    # Cookie-authenticated writes accept only same-origin browser requests.
+    from .auth import PUBLIC_BASE_URL
+    origin = request.headers.get("origin")
+    if origin and origin.rstrip("/") != PUBLIC_BASE_URL.rstrip("/"):
+        raise HTTPException(403, "Origin không được phép.")
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(403, "Yêu cầu khác nguồn không được phép.")
+    return app.state.users.save_preferences(user["id"], payload.station, payload.model_key)
 
 
 @app.get("/api/v1/observations/latest")

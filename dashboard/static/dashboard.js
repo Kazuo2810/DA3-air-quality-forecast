@@ -5,12 +5,23 @@ let lastModel;
 let lastHealth;
 const main = document.querySelector("main[data-page]");
 let activePage = main.dataset.page;
-let selected = sessionStorage.getItem("da3-station") || "";
+let selected = "";
 
 const modelSelect = $("modelSelect");
-const storedModel = sessionStorage.getItem("da3-model");
-if (Array.from(modelSelect.options).some(option => option.value === storedModel)) {
- modelSelect.value = storedModel;
+let preferenceTimer;
+let preferenceWrite = Promise.resolve();
+function savePreferences() {
+ clearTimeout(preferenceTimer);
+ preferenceTimer = setTimeout(() => {
+  const payload = {station: selected || null, model_key: modelSelect.value || "random_forest"};
+  // Serialize saves so a slow earlier request cannot overwrite the newest choice.
+  preferenceWrite = preferenceWrite.catch(() => {}).then(async () => {
+   const response = await fetch("/api/v1/preferences", {
+    method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+   });
+   setText("preferenceStatus", response.ok ? "Đã lưu lựa chọn của bạn" : "Chưa lưu được lựa chọn");
+  }).catch(() => setText("preferenceStatus", "Chưa lưu được lựa chọn"));
+ }, 350);
 }
 
 const sidebarToggle = $("sidebarToggle");
@@ -276,12 +287,12 @@ async function refreshHistory() {
 }
 $("stationSelect")?.addEventListener("change", event => {
  selected = event.target.value;
- sessionStorage.setItem("da3-station", selected);
+ savePreferences();
  draw();
  refreshHistory();
 });
 $("modelSelect").addEventListener("change", event => {
- sessionStorage.setItem("da3-model", event.target.value);
+ savePreferences();
  modelSelection += 1;
  historyRequest += 1;
  all = [];
@@ -343,5 +354,17 @@ window.addEventListener("popstate", () => {
 
 $("refresh").addEventListener("click", refresh);
 if (activePage === "evaluation") showStationComparison();
-refresh();
-setInterval(refresh, 5000);
+async function startDashboard() {
+ try {
+  const preferences = await get("/api/v1/preferences");
+  selected = preferences.station || "";
+  if (Array.from(modelSelect.options).some(option => option.value === preferences.model_key)) {
+   modelSelect.value = preferences.model_key;
+  }
+ } catch {
+  setText("preferenceStatus", "Chưa tải được lựa chọn đã lưu");
+ }
+ await refresh();
+ setInterval(refresh, 5000);
+}
+startDashboard();
