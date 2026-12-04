@@ -1,0 +1,43 @@
+{
+  "measured_at": "2026-12-04T10:34:46.489143+00:00",
+  "method": "Sequential HTTPS requests with pooled client; first request excluded from percentiles; synthetic zero-valued numeric features for 12 known stations.",
+  "limitations": "Small functional benchmark including network latency. Does not measure forecast accuracy, concurrent load capacity, server-only inference time or an SLA.",
+  "results": [
+    {
+      "model_key": "random_forest",
+      "rows_per_batch": 12,
+      "samples": 5,
+      "first_request_ms": 59240.06,
+      "status": "passed",
+      "model_version": "da3-v1-random_forest-30e4e2a1c942",
+      "batch_p50_ms": 103.08,
+      "batch_p95_ms": 168.96,
+      "single_requests_total_ms": 1593.26,
+      "single_batch_equal": true
+    },
+    {
+      "model_key": "voting",
+      "rows_per_batch": 12,
+      "samples": 5,
+      "first_request_ms": 73245.69,
+      "status": "passed",
+      "model_version": "da3-v1-voting-bd263841857c",
+      "batch_p50_ms": 196.45,
+      "batch_p95_ms": 204.55,
+      "single_requests_total_ms": 1786.23,
+      "single_batch_equal": true
+    },
+    {
+      "model_key": "stacking",
+      "rows_per_batch": 12,
+      "samples": 5,
+      "first_request_ms": 60902.61,
+      "status": "passed",
+      "model_version": "da3-v1-stacking-1ea06adf3658",
+      "batch_p50_ms": 106.17,
+      "batch_p95_ms": 194.5,
+      "single_requests_total_ms": 1696.6,
+      "single_batch_equal": true
+    }
+  ]
+}

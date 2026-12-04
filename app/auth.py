@@ -1,4 +1,5 @@
 """OAuth 2.0 Authorization Code + PKCE client for the DA3 web application."""
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -11,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 IDP_URL = os.getenv("AUTH_SERVICE_URL", "https://shared-auth-1cvp.onrender.com").rstrip("/")
+IDENTITY_ISSUER = os.getenv("IDP_ISSUER", IDP_URL).rstrip("/")
 CLIENT_ID = os.getenv("OAUTH_CLIENT_ID", "da3-web")
 CLIENT_SECRET = os.getenv("OAUTH_CLIENT_SECRET", "")
 REQUIRED_SCOPE = os.getenv("OAUTH_REQUIRED_SCOPE", "da3:access")
@@ -193,11 +195,31 @@ async def current_user(request: Request, response: Response):
     if not result.get("active"):
         response.delete_cookie(ACCESS_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
         raise HTTPException(401, "Phiên đăng nhập đã hết hạn hoặc bị thu hồi.")
+    if result.get("client_id") != CLIENT_ID:
+        raise HTTPException(403, "Phiên đăng nhập không thuộc ứng dụng DA3.")
+    subject = result.get("sub")
+    if not isinstance(subject, str) or not subject or len(subject) > 255:
+        raise HTTPException(502, "Shared Auth không trả về danh tính hợp lệ.")
     scopes = result.get("scope", [])
+    if isinstance(scopes, str):
+        scopes = scopes.split()
+    if not isinstance(scopes, list):
+        raise HTTPException(502, "Shared Auth trả về phạm vi quyền không hợp lệ.")
     if REQUIRED_SCOPE not in scopes:
         raise HTTPException(403, "Tài khoản không có quyền truy cập DA3.")
+    users = getattr(request.app.state, "users", None)
+    if users is None:
+        raise HTTPException(503, "CSDL người dùng DA3 chưa sẵn sàng.")
+    try:
+        user_id = await asyncio.to_thread(
+            users.resolve, IDENTITY_ISSUER, subject, result.get("username"), result.get("name")
+        )
+    except Exception:
+        raise HTTPException(503, "Không thể truy cập CSDL người dùng DA3.") from None
     return {
-        "id": result.get("sub"),
+        "id": user_id,
+        "identity_subject": subject,
+        "identity_issuer": IDENTITY_ISSUER,
         "username": result.get("username"),
         "name": result.get("name"),
         "is_admin": bool(result.get("is_admin")),

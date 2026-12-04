@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
   <link rel="stylesheet" href="/static/styles.css?v=nav-2">
-  <script src="/static/dashboard.js?v=nav-2" defer></script>
+  <script src="/static/dashboard.js?v=identity-3" defer></script>
 </head>
 <body>
 <div class="dashboard-layout" id="dashboardLayout">
@@ -49,6 +49,7 @@
         </select>
         <button id="refresh" type="button">Làm mới</button>
         <span id="updatedAt" role="status">Đang tải dữ liệu…</span>
+        <span id="preferenceStatus" role="status"></span>
       </section>
       <div data-view="forecast"{% if page != "forecast" %} hidden{% endif %}>
       <section class="cards station-cards" aria-label="PM2.5 tại trạm">
