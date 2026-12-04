@@ -5,17 +5,27 @@ import httpx
 
 
 class RemoteModelService:
-    def __init__(self, base_url, token, model_key):
+    def __init__(self, base_url, token, model_key, transport=None):
         self.base_url = base_url.rstrip("/")
         self.token = token
         self.model_key = model_key
-        self.refresh_metadata()
+        self.client = httpx.Client(
+            transport=transport, limits=httpx.Limits(max_connections=4, max_keepalive_connections=2)
+        )
+        try:
+            self.refresh_metadata()
+        except Exception:
+            self.close()
+            raise
+
+    def close(self):
+        self.client.close()
 
     def refresh_metadata(self):
         model_key = self.model_key
         headers = {"X-Model-API-Key": self.token}
         try:
-            response = httpx.get(
+            response = self.client.get(
                 self.base_url + "/model",
                 headers=headers,
                 timeout=httpx.Timeout(8, connect=3),
@@ -55,7 +65,7 @@ class RemoteModelService:
         if not rows:
             return []
         try:
-            response = httpx.post(
+            response = self.client.post(
                 self.base_url + "/predict/batch",
                 json={"rows": rows},
                 headers={"X-Model-API-Key": self.token},

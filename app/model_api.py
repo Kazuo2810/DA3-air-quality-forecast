@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,8 @@ import numpy as np
 import pandas as pd
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
+
+from .model_release import release_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED_MODELS = {"random_forest", "voting", "stacking"}
@@ -42,15 +45,17 @@ def require_service_auth(x_model_api_key: str = Header(default="", alias="X-Mode
 async def lifespan(app: FastAPI):
     if MODEL_KEY not in ALLOWED_MODELS:
         raise RuntimeError(f"Unsupported MODEL_KEY: {MODEL_KEY}")
-    if not MODEL_PATH.is_file() or not FEATURES_PATH.is_file():
-        raise RuntimeError(f"Model artifact or feature schema is missing for {MODEL_KEY}")
-    app.state.model = joblib.load(MODEL_PATH)
-    app.state.feature_columns = json.loads(FEATURES_PATH.read_text(encoding="utf-8"))
     model_metrics = MODEL_PATH.with_suffix(".metrics.json")
-    metrics_path = model_metrics if model_metrics.is_file() else METRICS_PATH
-    app.state.metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.is_file() else {}
-    with MODEL_PATH.open("rb") as artifact:
-        digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
+    bundled = (MODEL_PATH, FEATURES_PATH, model_metrics if model_metrics.is_file() else METRICS_PATH)
+    with tempfile.TemporaryDirectory(prefix="da3-model-") as scratch:
+        model_path, features_path, metrics_path = release_paths(MODEL_KEY, Path(scratch)) or bundled
+        if not model_path.is_file() or not features_path.is_file():
+            raise RuntimeError(f"Model artifact or feature schema is missing for {MODEL_KEY}")
+        app.state.model = joblib.load(model_path)
+        app.state.feature_columns = json.loads(features_path.read_text(encoding="utf-8"))
+        app.state.metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.is_file() else {}
+        with model_path.open("rb") as artifact:
+            digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
     app.state.model_key = MODEL_KEY
     app.state.model_version = f"{MODEL_VERSION}-{MODEL_KEY}-{digest}"
     yield

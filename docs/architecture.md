@@ -95,3 +95,22 @@ feature/model API, cache và readiness. Báo cáo hoàn thành chỉ ghi kết q
 
 Gói Free có cold start; ba Model API tiết kiệm RAM theo tiến trình nhưng tăng số lần gọi mạng và số dịch vụ phải đánh thức.
 Không xem số service nhiều hơn là tự động tối ưu hơn. Dùng benchmark có ngày đo, số mẫu và giới hạn để giải thích lựa chọn.
+
+## Phát hành và cập nhật một mô hình
+
+Trong GitHub Actions, chạy **Train air-quality models** và chọn một trong ba
+mô hình. Workflow kiểm tra artifact, giữ bản tải về của lượt chạy và tạo một
+GitHub Release với bundle, schema, chỉ số của chính mô hình và `SHA256SUMS`.
+
+Để chuyển phiên bản, cấu hình `MODEL_RELEASE_URL` và `MODEL_RELEASE_SHA256`
+trên dịch vụ Model API tương ứng. Startup xác minh SHA-256 trước khi nạp model.
+Gateway và các Model API còn lại tiếp tục dùng cấu hình riêng. Kiểm tra
+`/health` và `model_version` sau khi cập nhật. Có thể quay lại bundle trước bằng
+cặp URL/checksum tương ứng. Khi để trống URL, dịch vụ dùng artifact tích hợp
+trong repository. Luồng thử nghiệm vẫn dùng replay quan trắc lịch sử.
+
+Gateway tái sử dụng kết nối HTTPS giữa các batch và đóng các client khi dừng.
+Nếu deploy Gateway ở chế độ remote, `requirements-gateway.txt` đủ để chạy
+gateway và tạo feature. `requirements-model.txt` dùng cho Model API.
+`requirements.txt` cài cả hai để chạy thử hoặc huấn luyện. Cấu hình build hiện
+hữu cũng chấp nhận tệp tổng hợp này.

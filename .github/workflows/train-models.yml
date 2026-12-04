@@ -19,7 +19,7 @@ on:
       - "app/stacking.py"
       - "training/**"
       - "requirements.txt"
-      - ".github/workflows/train-models.yml"
+      - "requirements-model.txt"
 
 permissions:
   contents: write
@@ -122,6 +122,17 @@ jobs:
             artifacts/models/${{ env.TRAIN_MODEL }}.joblib
             artifacts/models/${{ env.TRAIN_MODEL }}.metrics.json
             artifacts/feature_columns.json
+
+      - name: Publish one model release
+        if: env.TRAIN_MODEL != 'all'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="da3-${TRAIN_MODEL}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          archive="da3-${TRAIN_MODEL}.tar.gz"
+          tar -czf "$archive" -C artifacts feature_columns.json -C models "${TRAIN_MODEL}.joblib" "${TRAIN_MODEL}.metrics.json"
+          sha256sum "$archive" > SHA256SUMS
+          gh release create "$tag" "$archive" SHA256SUMS --target "$GITHUB_SHA"             --title "$tag" --notes "Independent DA3 model, feature schema and evaluation."
 
       - name: Evaluate selected model by station
         if: env.TRAIN_MODEL == 'all'

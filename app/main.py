@@ -15,7 +15,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
 from .config import *
-from .model_service import ModelService
 from .remote_model import RemoteModelService
 from .state import RealtimeState
 from .consumer import consume, store_forecasts
@@ -58,8 +57,14 @@ def load_forecast_model(model_key=None):
     if os.getenv("DA3_REQUIRE_REMOTE", "0").strip().lower() in {"1", "true", "yes"}:
         raise RuntimeError("DA3_REQUIRE_REMOTE is enabled but no Model API mapping is configured.")
 
-    local = ModelService(MODEL_PATH, FEATURE_COLUMNS_PATH, METRICS_PATH)
-    with MODEL_PATH.open("rb") as artifact:
+    from .model_service import ModelService
+
+    path = MODEL_PATH
+    key = model_key or default_model_key()
+    if "MODEL_PATH" not in os.environ and not path.is_file() and key in MODEL_LABELS:
+        path = ROOT / "artifacts" / "models" / f"{key}.joblib"
+    local = ModelService(path, FEATURE_COLUMNS_PATH, METRICS_PATH)
+    with path.open("rb") as artifact:
         digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
     return local, f"{MODEL_VERSION}-{digest}"
 
@@ -100,6 +105,9 @@ async def lifespan(app):
             await app.state.task
         except asyncio.CancelledError:
             pass
+        for model in (app.state.model, *app.state.alternative_models.values()):
+            if isinstance(model, RemoteModelService):
+                await asyncio.to_thread(model.close)
         await asyncio.to_thread(app.state.database.close)
 
 
