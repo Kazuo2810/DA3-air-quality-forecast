@@ -23,6 +23,9 @@
         <span class="nav-icon" aria-hidden="true">≋</span><span class="nav-label">Đánh giá</span>
       </a>
     </nav>
+    {% if is_admin %}<a class="sidebar-logout" href="/admin" aria-label="Quản trị" title="Quản trị">
+      <span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Quản trị</span>
+    </a>{% endif %}
     <a class="sidebar-logout" href="/oauth/logout" aria-label="Đăng xuất" title="Đăng xuất">
       <span class="nav-icon" aria-hidden="true">⇥</span><span class="nav-label">Đăng xuất</span>
     </a>

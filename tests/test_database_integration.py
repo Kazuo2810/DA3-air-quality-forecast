@@ -96,3 +96,20 @@ def test_failed_optional_provisioning_keeps_existing_database_working(database, 
             assert connection.execute("SELECT 1 AS value").fetchone()["value"] == 1
     finally:
         candidate.close()
+
+
+def test_forecast_admin_delete_uses_exact_record_key(database):
+    from datetime import datetime
+    from app.admin import delete_selected
+
+    date = datetime(2016, 9, 1)
+    with database.connect() as connection:
+        connection.execute("""
+            INSERT INTO da3_forecasts
+                (station, forecast_time, observation_time, model_version, predicted_pm25)
+            VALUES ('admin-test-A', %s, %s, 'test', 10), ('admin-test-B', %s, %s, 'test', 20)
+        """, (date, date, date, date))
+        assert delete_selected(connection, {("admin-test-A", date, "test")}) == 1
+        assert connection.execute("""
+            SELECT station FROM da3_forecasts WHERE model_version = 'test'
+        """).fetchall() == [{"station": "admin-test-B"}]

@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
+from . import admin
 from .config import *
 from .remote_model import RemoteModelService, RemoteHorizon
 from .state import RealtimeState
@@ -139,6 +140,7 @@ app.mount(
 )
 templates = Jinja2Templates(directory="dashboard/templates")
 app.include_router(auth_router)
+app.include_router(admin.router)
 
 
 DASHBOARD_PAGES = {
@@ -162,6 +164,7 @@ async def dashboard(request: Request, response: Response):
     return templates.TemplateResponse(request=request, name="index.html", context={
         "page": page,
         "local_user_id": user.get("id", ""),
+        "is_admin": user.get("is_admin") is True,
         "title": title,
         "model_options": [(key, MODEL_LABELS[key]) for key in configured_model_keys()],
         "default_model": default_model_key(),

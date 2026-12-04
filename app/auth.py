@@ -222,7 +222,7 @@ async def current_user(request: Request, response: Response):
         "identity_issuer": IDENTITY_ISSUER,
         "username": result.get("username"),
         "name": result.get("name"),
-        "is_admin": bool(result.get("is_admin")),
+        "is_admin": result.get("is_admin") is True,
         "client_id": result.get("client_id"),
         "scope": scopes,
     }

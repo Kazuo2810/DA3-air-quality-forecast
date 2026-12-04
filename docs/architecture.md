@@ -139,3 +139,12 @@ Tập huấn luyện chứa nhãn trước 2016-01-01; gốc dự báo trên t�
 dự báo mô phỏng vượt ngưỡng. Ngưỡng được lưu theo tài khoản, theo trạm trên
 trình duyệt đang dùng. Bản đồ dùng lưới tọa độ xấp xỉ, với 12 vị trí từ
 [bảng S1 của Zhang và cộng sự](https://aaqr.org/articles/aaqr-20-03-baq-0108_suppl.pdf#page=6).
+
+## Trang quản trị
+
+`/admin` chỉ mở khi Shared Auth xác nhận quyền quản trị của phiên DA3.
+Danh sách tài khoản được truy vấn từ Shared Auth. Lịch sử dự báo PostgreSQL
+có bộ lọc trạm, phiên bản mô hình, ngày mục tiêu và phân trang. Dự báo chung
+của trạm không được gán cho tài khoản. Xóa theo lô chỉ thực thi nếu role CSDL
+có quyền DELETE trên bảng lịch sử, với xác nhận và rollback nếu thiếu một bản
+ghi. Cấu hình runtime DA3 hiện hành chỉ có quyền đọc/ghi thêm lịch sử.
