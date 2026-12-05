@@ -6,7 +6,7 @@
 <title>Quản trị · DA3</title>
 <script src="/static/admin-appearance.js?v=1"></script>
 <link rel="stylesheet" href="/static/admin.css?v=layout-3">
-<script src="/static/admin.js?v=layout-3" defer></script>
+<script src="/static/admin.js?v=history-4" defer></script>
 </head>
 <body data-project="DA3">
 <div class="admin-shell">
@@ -45,9 +45,10 @@
 </section>
 <section id="predictions" aria-labelledby="logs-title">
 <h2 id="logs-title">Lịch sử dự báo đã lưu của DA3</h2>
+<p>Lịch sử theo tài khoản được ghi khi người dùng bấm Làm mới và nhận được dự báo.</p>
 <form id="logs-form">
-<label>Nguồn lịch sử<select name="source"><option value="system">Dự báo toàn hệ thống</option><option value="account">Dự báo theo tài khoản</option></select></label>
-<label>ID Shared Auth<input name="user_id" maxlength="255" disabled></label>
+<label>Nguồn lịch sử<select name="source"><option value="account">Dự báo theo tài khoản</option><option value="system">Dự báo toàn hệ thống</option></select></label>
+<label>ID Shared Auth<input name="user_id" maxlength="255"></label>
 <label>Trạm<input name="station" maxlength="100" placeholder="Ví dụ Aotizhongxin"></label><label>Mô hình<input name="model" maxlength="120" placeholder="random_forest, voting, stacking"></label>
 <label>Từ ngày<input name="start" type="date"></label><label>Đến ngày<input name="end" type="date"></label>
 <button>Lọc lịch sử</button>

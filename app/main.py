@@ -183,6 +183,7 @@ def health():
         "database_ready": getattr(app.state, "database", None) is not None and app.state.database.pool is not None,
         "database_runtime_provisioned": getattr(getattr(app.state, "database", None), "runtime_provisioned", False),
         "database_runtime_isolated": getattr(getattr(app.state, "database", None), "runtime_isolated", False),
+        "forecast_activity_status": getattr(getattr(app.state, "database", None), "forecast_activity_status", "unavailable"),
         **app.state.state.status(),
     }
 

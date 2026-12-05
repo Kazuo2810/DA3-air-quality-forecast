@@ -1,6 +1,6 @@
 """Administration routes gated by the current Shared Auth admin session."""
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Literal
+from typing import Annotated, Literal
 import logging
 from pathlib import Path
 
@@ -8,10 +8,12 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictBool
 from psycopg.errors import InsufficientPrivilege, UndefinedTable
 
 from . import auth
+
+AdminDate = Annotated[date | None, BeforeValidator(lambda value: None if value == '' else value)]
 
 router = APIRouter(tags=["Quản trị"])
 NO_STORE = {"Cache-Control": "private, no-store"}
@@ -110,7 +112,7 @@ def can_delete(db):
 def logs(request: Request, station: str = Query("", max_length=100), model: str = Query("", max_length=120),
          source: Literal["system", "account"] = "system",
          user_id: str = Query("", max_length=255),
-         start: date | None = None, end: date | None = None, page: int = Query(1, ge=1, le=100000),
+         start: AdminDate = None, end: AdminDate = None, page: int = Query(1, ge=1, le=100000),
          size: int = Query(20, ge=1, le=100), admin=Depends(require_admin)):
     lower, upper = date_bounds(start, end)
     if source == "account":

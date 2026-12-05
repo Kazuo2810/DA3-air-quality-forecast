@@ -133,7 +133,9 @@ async function load(kind, page) {
  $(kind + "-table").replaceChildren();
  $(kind + "-prev").disabled = true;
  $(kind + "-next").disabled = true;
- const params = new URLSearchParams(new FormData($(kind + "-form")));
+ const params = new URLSearchParams(
+  [...new FormData($(kind + "-form"))].filter(([, value]) => value.trim() !== "")
+ );
  params.set("page", page);
  try {
   const data = await request("/api/admin/" + kind + "?" + params);

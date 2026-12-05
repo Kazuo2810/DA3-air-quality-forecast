@@ -51,3 +51,20 @@ def test_admin_directory_forwards_cookie_and_filters_profiles(monkeypatch):
         assert response.json()["items"] == [{"id": "123", "name": "Alice"}]
     finally:
         main.app.dependency_overrides.clear()
+
+
+def test_account_logs_treat_blank_dates_as_absent(monkeypatch):
+    def list_accounts(request, user_id, station, model, lower, upper, page, size):
+        assert user_id == "account-id"
+        assert lower is None and upper is None
+        return {"items": [{"user_id": user_id}]}
+
+    monkeypatch.setattr(admin, "account_logs", list_accounts)
+    main.app.dependency_overrides[admin.require_admin] = lambda: {"is_admin": True}
+    try:
+        response = TestClient(main.app).get(
+            "/api/admin/logs?source=account&user_id=account-id&start=&end=")
+        assert response.status_code == 200
+        assert response.json()["items"][0]["user_id"] == "account-id"
+    finally:
+        main.app.dependency_overrides.pop(admin.require_admin)

@@ -18,6 +18,7 @@ class Database:
         self.pool = None
         self.runtime_provisioned = False
         self.runtime_isolated = False
+        self.forecast_activity_status = "unavailable"
 
     def initialize(self):
         if not self.url:
@@ -58,6 +59,15 @@ class Database:
                 connection.execute("SELECT id FROM da3_app_users LIMIT 0")
                 connection.execute("SELECT user_id FROM da3_user_preferences LIMIT 0")
                 connection.execute("SELECT station FROM da3_forecasts LIMIT 0")
+                self.forecast_activity_status = connection.execute("""
+                    SELECT CASE
+                        WHEN activity IS NULL THEN 'missing_table'
+                        WHEN has_table_privilege(activity, 'SELECT')
+                         AND has_table_privilege(activity, 'INSERT') THEN 'ready'
+                        ELSE 'missing_privileges'
+                    END AS status
+                    FROM (SELECT to_regclass('public.da3_forecast_activity') AS activity) AS relation
+                """).fetchone()["status"]
         except Exception:
             self.close()
             raise
