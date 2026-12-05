@@ -68,3 +68,26 @@ def test_account_logs_treat_blank_dates_as_absent(monkeypatch):
         assert response.json()["items"][0]["user_id"] == "account-id"
     finally:
         main.app.dependency_overrides.pop(admin.require_admin)
+
+
+def test_clear_all_history_requires_admin_and_explicit_confirmation():
+    client = TestClient(main.app)
+    async def member():
+        return {"id": "member", "is_admin": False}
+    async def administrator():
+        return {"id": "admin", "is_admin": True}
+
+    client.cookies.set(admin.COOKIE_NAME, "cookie")
+    headers = {"X-DA-Admin-Request": "1"}
+    try:
+        main.app.dependency_overrides[auth.current_user] = member
+        assert client.request("DELETE", "/api/admin/logs/all", json={"confirm": True},
+                              headers=headers).status_code == 403
+        main.app.dependency_overrides[auth.current_user] = administrator
+        assert client.request("DELETE", "/api/admin/logs/all", json={"confirm": True}).status_code == 403
+        assert client.request("DELETE", "/api/admin/logs/all", json={"confirm": False},
+                              headers=headers).status_code == 400
+        assert client.request("DELETE", "/api/admin/logs/all", json={"confirm": "true"},
+                              headers=headers).status_code == 422
+    finally:
+        main.app.dependency_overrides.pop(auth.current_user, None)

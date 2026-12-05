@@ -6,7 +6,7 @@
 <title>Quản trị · DA3</title>
 <script src="/static/admin-appearance.js?v=1"></script>
 <link rel="stylesheet" href="/static/admin.css?v=layout-3">
-<script src="/static/admin.js?v=history-4" defer></script>
+<script src="/static/admin.js?v=history-actions-5" defer></script>
 </head>
 <body data-project="DA3">
 <div class="admin-shell">
@@ -56,7 +56,9 @@
 <p id="logs-status" role="status"></p>
 <div class="scroll"><table id="logs-table"></table></div>
 <div class="pagination"><button id="logs-prev" type="button" disabled>← Trước</button><span id="logs-page"></span><button id="logs-next" type="button" disabled>Sau →</button></div>
-<button id="delete-logs" type="button" class="danger" disabled>Xóa các bản ghi đã chọn</button>
+<button id="export-logs" type="button" class="secondary" disabled>Xuất CSV</button>
+  <button id="delete-all-logs" type="button" class="danger" disabled>Xóa toàn bộ lịch sử</button>
+  <button id="delete-logs" type="button" class="danger" disabled>Xóa các bản ghi đã chọn</button>
 <p id="selection-count" role="status"></p>
 <p>Chọn tất cả chỉ áp dụng cho trang hiện tại. Thao tác xóa không thể hoàn tác.</p>
 <p id="delete-status" role="status"></p>

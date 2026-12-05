@@ -243,3 +243,29 @@ def delete_account_logs(data: AccountDeleteSelection, request: Request, admin=De
         raise HTTPException(503, "Role PostgreSQL chưa có quyền xóa lịch sử.") from None
     logging.getLogger(__name__).info("Admin %s deleted %s account forecast rows", admin["id"], deleted)
     return JSONResponse({"deleted": deleted}, headers=NO_STORE)
+
+
+class DeleteAllHistory(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: StrictBool
+
+
+@router.delete("/api/admin/logs/all")
+def delete_all_history(data: DeleteAllHistory, request: Request, source: Literal["account", "system"] = "account",
+                       admin=Depends(require_admin)):
+    browser_write(request)
+    if not data.confirm:
+        raise HTTPException(400, "Cần xác nhận xóa toàn bộ lịch sử.")
+    try:
+        with connect(request) as db:
+            if source == "system":
+                if not can_delete(db):
+                    raise HTTPException(503, "Role PostgreSQL hiện chỉ có quyền xem dự báo toàn hệ thống.")
+                deleted = db.execute("DELETE FROM da3_forecasts").rowcount
+            else:
+                deleted = db.execute("DELETE FROM da3_forecast_activity").rowcount
+    except (InsufficientPrivilege, UndefinedTable):
+        raise HTTPException(503, "CSDL chưa sẵn sàng hoặc chưa có quyền xóa lịch sử.") from None
+    logging.getLogger(__name__).info("Admin %s cleared %s rows from %s forecast history",
+                                     admin["id"], deleted, source)
+    return JSONResponse({"deleted": deleted}, headers=NO_STORE)

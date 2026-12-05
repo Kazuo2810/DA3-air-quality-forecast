@@ -3,6 +3,9 @@ const da3 = document.body.dataset.project === "DA3";
 const paging = {users: {page: 1, request: 0}, logs: {page: 1, request: 0}};
 let canDelete = false;
 let deleting = false;
+let exporting = false;
+let appliedLogFilters = null;
+let hasLogResults = false;
 let logSource = "system";
 const rowChecks = [];
 let selectAll;
@@ -43,7 +46,9 @@ async function request(url, options) {
 }
 
 function updateDelete() {
- $("delete-logs").disabled = deleting || !canDelete || !picked.size;
+ $("delete-logs").disabled = deleting || exporting || !canDelete || !picked.size;
+ $("delete-all-logs").disabled = deleting || exporting || !canDelete;
+ $("export-logs").disabled = exporting || deleting || !hasLogResults;
  $("selection-count").textContent = "Đã chọn " + picked.size + " / " + rowChecks.length + " bản ghi trên trang";
  for (const {box} of rowChecks) box.disabled = deleting;
  if (selectAll) {
@@ -127,6 +132,8 @@ async function load(kind, page) {
   rowChecks.length = 0;
   selectAll = undefined;
   canDelete = false;
+  hasLogResults = false;
+  appliedLogFilters = null;
   updateDelete();
  }
  $(kind + "-status").textContent = "Đang tải…";
@@ -146,6 +153,10 @@ async function load(kind, page) {
   if (kind === "logs") {
    logSource = params.get("source") || "system";
    canDelete = data.can_delete === true;
+  }
+  if (kind === "logs") {
+   appliedLogFilters = params;
+   hasLogResults = data.total > 0;
   }
   render(kind, data.items);
   if (kind === "users") {
@@ -183,7 +194,7 @@ for (const kind of Object.keys(paging)) {
 }
 
 $("delete-logs").onclick = async () => {
- if (deleting || !canDelete || !picked.size || !window.confirm("Xóa " + picked.size + " bản ghi đã chọn?")) return;
+ if (deleting || !canDelete || !picked.size || !window.confirm("Xóa " + picked.size + " bản ghi đã chọn? Thao tác này không thể hoàn tác.")) return;
  const items = [...picked.values()];
  deleting = true;
  updateDelete();
@@ -194,6 +205,67 @@ $("delete-logs").onclick = async () => {
   });
   $("delete-status").textContent = "Đã xóa " + data.deleted + " bản ghi.";
   await load("logs", paging.logs.page);
+ } catch (error) {
+  $("delete-status").textContent = error.message;
+ } finally {
+  deleting = false;
+  updateDelete();
+ }
+};
+
+function downloadHistoryCsv(filename, rows) {
+ const csvCell = value => {
+  const text = String(value ?? "");
+  const safe = /^\s*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+ };
+ const blob = new Blob(["\uFEFF", rows.map(row => row.map(csvCell).join(",")).join("\r\n")],
+                       {type: "text/csv;charset=utf-8"});
+ const link = document.createElement("a");
+ link.href = URL.createObjectURL(blob);
+ link.download = filename;
+ link.click();
+ setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+$("export-logs").onclick = async () => {
+ if (exporting || deleting || !hasLogResults ||
+     !window.confirm("Tải CSV chứa tất cả bản ghi khớp bộ lọc hiện tại?")) return;
+ const params = new URLSearchParams(appliedLogFilters);
+ params.set("size", "100");
+ const columns = logSource === "account" ? accountLogColumns : logColumns;
+ const rows = [columns.map(([, label]) => label)];
+ exporting = true;
+ updateDelete();
+ try {
+  for (let page = 1, pages = 1; page <= pages; page++) {
+   params.set("page", page);
+   const result = await request("/api/admin/logs?" + params);
+   if (page === 1) pages = Math.ceil(result.total / result.size);
+   rows.push(...result.items.map(item => columns.map(([key]) => format(key, item[key]))));
+  }
+  if (rows.length > 1) downloadHistoryCsv("da3-lich-su.csv", rows);
+  else $("delete-status").textContent = "Không còn bản ghi khớp bộ lọc.";
+ } catch (error) {
+  $("delete-status").textContent = error.message;
+ } finally {
+  exporting = false;
+  updateDelete();
+ }
+};
+
+$("delete-all-logs").onclick = async () => {
+ if (deleting || exporting || !canDelete) return;
+ const scope = logSource === "account" ? "lịch sử dự báo theo tài khoản DA3" : "lịch sử dự báo toàn hệ thống DA3";
+ if (!window.confirm("Xóa toàn bộ " + scope + ", kể cả ngoài bộ lọc hiện tại? Thao tác này không thể hoàn tác.")) return;
+ deleting = true;
+ updateDelete();
+ try {
+  const result = await request("/api/admin/logs/all?" + new URLSearchParams({source: logSource}), {
+   method: "DELETE", headers: {"Content-Type": "application/json", "X-DA-Admin-Request": "1"}, body: JSON.stringify({confirm: true})
+  });
+  $("delete-status").textContent = "Đã xóa " + result.deleted + " bản ghi.";
+  await load("logs", 1);
  } catch (error) {
   $("delete-status").textContent = error.message;
  } finally {
