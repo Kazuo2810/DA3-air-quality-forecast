@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
   <link rel="stylesheet" href="/static/styles.css?v=replay-4">
-  <script src="/static/dashboard.js?v=replay-4" defer></script>
+  <script src="/static/dashboard.js?v=replay-5" defer></script>
 </head>
 <body>
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
@@ -55,6 +55,7 @@
           <option value="1">1 giờ</option><option value="3">3 giờ · Ridge</option><option value="6">6 giờ · Ridge</option>
         </select>
         <button id="refresh" type="button">Làm mới</button>
+        <span id="refreshStatus" role="status"></span>
         <span id="updatedAt" role="status">Đang tải dữ liệu…</span>
         <span id="preferenceStatus" role="status"></span>
       </section>

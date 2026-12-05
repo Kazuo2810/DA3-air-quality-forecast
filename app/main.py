@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import json
+import logging
 import os
 from time import perf_counter
 from contextlib import asynccontextmanager
@@ -11,6 +12,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from psycopg import Error as DatabaseError
+from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
@@ -370,6 +373,42 @@ async def latest(model: str | None = Query(None), hours: Literal["1", "3", "6"] 
     if model and model != default_key:
         return await alternative_forecast(model)
     return forecast_response(app.state.state, default_key, app.state.model)
+
+
+def record_forecast_activity(user_id, forecast, model_version, hours):
+    with app.state.database.connect() as db:
+        db.execute("""
+            INSERT INTO da3_forecast_activity
+                (user_id, station, forecast_time, model_version, hours, predicted_pm25)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """, (user_id, forecast["station"], forecast["forecast_time"],
+              model_version, hours, forecast["predicted_pm25"]))
+
+
+@app.post("/api/v1/forecasts/refresh")
+async def refresh_forecast(request: Request, model: str | None = Query(None),
+                           hours: Literal["1", "3", "6"] = "1",
+                           station: str = Query("", max_length=100),
+                           user: dict = Depends(current_user)):
+    origin = request.headers.get("origin")
+    if (request.headers.get("X-DA3-Forecast-Request") != "1"
+            or request.headers.get("sec-fetch-site") == "cross-site"
+            or (origin and origin.rstrip("/") != admin.public_url().rstrip("/"))):
+        raise HTTPException(403, "Yêu cầu cập nhật dự báo không hợp lệ.")
+    result = await latest(model, hours, user)
+    forecasts = result["forecasts"]
+    forecast = next((row for row in forecasts if row["station"] == station), None)
+    if not station and forecasts:
+        forecast = min(forecasts, key=lambda row: row["station"])
+    saved = False
+    if forecast:
+        version = result["model"]["model_version"] or result["model"]["key"]
+        try:
+            await asyncio.to_thread(record_forecast_activity, user["id"], forecast, version, int(hours))
+            saved = True
+        except (DatabaseError, PoolTimeout, RuntimeError) as exc:
+            logging.getLogger(__name__).warning("DA3 forecast activity write failed: %s", type(exc).__name__)
+    return {**result, "activity_saved": saved}
 
 
 @app.get("/api/v1/forecasts/history/{station}")

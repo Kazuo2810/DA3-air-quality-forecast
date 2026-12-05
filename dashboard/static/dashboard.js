@@ -53,8 +53,8 @@ sidebarToggle.addEventListener("click", () => {
  if (!narrow.matches) localStorage.setItem("da3-sidebar-collapsed", String(collapsed));
 });
 let requestingLogin = false;
-const get = async path => {
- const response = await fetch(path, {cache: "no-store"});
+const get = async (path, options) => {
+ const response = await fetch(path, {cache: "no-store", ...options});
  if (response.status === 401 && !requestingLogin) {
   requestingLogin = true;
   window.location.replace("/login");
@@ -143,18 +143,23 @@ function drawEvaluation(model, health) {
 
 let refreshing = false;
 let modelSelection = 0;
-async function refresh() {
+async function refresh(record = false) {
  if (refreshing || requestingLogin) return;
  refreshing = true;
  const selection = modelSelection;
  const key = $("modelSelect").value;
  const hours = currentHours();
+ const params = new URLSearchParams(key ? {model: key, hours} : {hours});
+ if (record && selected) params.set("station", selected);
+ const forecastPath = record ? "/api/v1/forecasts/refresh?" : "/api/v1/forecasts/latest?";
+ const options = record ? {method: "POST", headers: {"X-DA3-Forecast-Request": "1"}} : undefined;
  $("refresh").disabled = true;
  try {
   const [health, latest] = await Promise.all([
-   get("/health"), get("/api/v1/forecasts/latest?" + new URLSearchParams(key ? {model: key, hours} : {hours}))
+   get("/health"), get(forecastPath + params, options)
   ]);
   if (selection !== modelSelection) return;
+  if (record) setText("refreshStatus", latest.activity_saved ? "Đã lưu vào lịch sử dự báo." : "Đã cập nhật dự báo. Chưa lưu được lịch sử.");
   const model = latest.model;
   lastModel = model;
   all = latest.forecasts || [];
@@ -498,7 +503,7 @@ window.addEventListener("popstate", () => {
  if (pages[location.pathname]) showPage(location.pathname);
 });
 
-$("refresh").addEventListener("click", refresh);
+$("refresh").addEventListener("click", () => refresh(true));
 if (activePage === "evaluation") showStationComparison();
 async function startDashboard() {
  try {

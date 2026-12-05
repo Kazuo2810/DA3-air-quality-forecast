@@ -36,6 +36,20 @@ def migrate(connection, runtime_url=None):
             updated_at timestamptz NOT NULL DEFAULT now()
         )
     """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS da3_forecast_activity (
+            id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            user_id uuid NOT NULL REFERENCES da3_app_users(id),
+            created_at timestamptz NOT NULL DEFAULT now(),
+            station text NOT NULL,
+            forecast_time timestamp NOT NULL,
+            model_version text NOT NULL,
+            hours smallint NOT NULL CHECK (hours IN (1, 3, 6)),
+            predicted_pm25 double precision NOT NULL
+        )
+    """)
+    connection.execute("""CREATE INDEX IF NOT EXISTS da3_forecast_activity_owner_idx
+        ON da3_forecast_activity (user_id, created_at DESC, id DESC)""")
     if runtime_url:
         provision_runtime(connection, runtime_url)
 
@@ -66,4 +80,8 @@ def provision_runtime(connection, runtime_url):
     ).format(sql.Identifier(role)))
     connection.execute(sql.SQL(
         "GRANT SELECT, INSERT, UPDATE ON da3_app_users, da3_user_preferences TO {}"
+    ).format(sql.Identifier(role)))
+
+    connection.execute(sql.SQL(
+        "GRANT SELECT, INSERT, DELETE ON da3_forecast_activity TO {}"
     ).format(sql.Identifier(role)))

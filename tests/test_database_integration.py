@@ -1,4 +1,5 @@
 """Real PostgreSQL tests; CI supplies an isolated, disposable da3_test database."""
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
@@ -113,3 +114,38 @@ def test_forecast_admin_delete_uses_exact_record_key(database):
         assert connection.execute("""
             SELECT station FROM da3_forecasts WHERE model_version = 'test'
         """).fetchall() == [{"station": "admin-test-B"}]
+
+
+def test_admin_account_forecast_history_with_runtime_role(database, monkeypatch):
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+
+    from app import admin, main
+    from app.migrations import provision_runtime
+
+    runtime_url = make_conninfo(database.url, user="da3_runtime", password="isolated-ci-runtime-secret")
+    with psycopg.connect(database.url) as connection:
+        provision_runtime(connection, runtime_url)
+    monkeypatch.setenv("DA3_MIGRATIONS_ENABLED", "0")
+    runtime = Database(runtime_url)
+    runtime.initialize()
+    try:
+        subject = str(uuid4())
+        owner = UserStore(runtime).resolve("https://idp.test", subject)
+        monkeypatch.setattr(main.app.state, "database", runtime, raising=False)
+        main.record_forecast_activity(owner, {
+            "station": "Wanliu", "forecast_time": "2026-01-01T12:00:00", "predicted_pm25": 23.5,
+        }, "voting:v1", 1)
+        request = SimpleNamespace(app=main.app, headers={"X-DA-Admin-Request": "1"})
+        records = json.loads(admin.account_logs(request, subject, "Wanliu", "voting", None, None, 1, 20).body)
+        assert records["can_delete"] and records["total"] == 1
+        event = int(records["items"][0]["event_id"])
+        unsuccessful = admin.AccountDeleteSelection(items=[{"event_id": event}, {"event_id": 2**63 - 1}], confirm=True)
+        with pytest.raises(HTTPException) as error:
+            admin.delete_account_logs(unsuccessful, request, {"id": "admin"})
+        assert error.value.status_code == 409
+        assert json.loads(admin.account_logs(request, subject, "", "", None, None, 1, 20).body)["total"] == 1
+        selection = admin.AccountDeleteSelection(items=[{"event_id": event}], confirm=True)
+        assert json.loads(admin.delete_account_logs(selection, request, {"id": "admin"}).body)["deleted"] == 1
+    finally:
+        runtime.close()

@@ -1,13 +1,15 @@
 """Administration routes gated by the current Shared Auth admin session."""
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Literal
 import logging
 from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
-from psycopg.errors import InsufficientPrivilege
+from psycopg.errors import InsufficientPrivilege, UndefinedTable
 
 from . import auth
 
@@ -66,8 +68,9 @@ async def users(request: Request, search: str = Query("", max_length=80),
 def date_bounds(start, end):
     if start and end and start > end:
         raise HTTPException(422, "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.")
-    lower = datetime.combine(start, time.min) if start else None
-    upper = datetime.combine(end, time.max) if end else None
+    vietnam = timezone(timedelta(hours=7))
+    lower = datetime.combine(start, time.min, vietnam) if start else None
+    upper = datetime.combine(end, time.max, vietnam) if end else None
     return lower, upper
 
 
@@ -105,9 +108,19 @@ def can_delete(db):
 
 @router.get("/api/admin/logs")
 def logs(request: Request, station: str = Query("", max_length=100), model: str = Query("", max_length=120),
+         source: Literal["system", "account"] = "system",
+         user_id: str = Query("", max_length=255),
          start: date | None = None, end: date | None = None, page: int = Query(1, ge=1, le=100000),
          size: int = Query(20, ge=1, le=100), admin=Depends(require_admin)):
     lower, upper = date_bounds(start, end)
+    if source == "account":
+        try:
+            return account_logs(request, user_id, station, model, lower, upper, page, size)
+        except (UndefinedTable, InsufficientPrivilege):
+            raise HTTPException(503, "CSDL chưa được cấp bảng lịch sử dự báo theo tài khoản.") from None
+    source_zone = timezone(timedelta(hours=8))
+    lower = lower.astimezone(source_zone).replace(tzinfo=None) if lower else None
+    upper = upper.astimezone(source_zone).replace(tzinfo=None) if upper else None
     params = (station.strip() or None, model.strip() or None, lower, upper)
     filters = """
         WHERE (%s::text IS NULL OR station = %s)
@@ -125,7 +138,6 @@ def logs(request: Request, station: str = Query("", max_length=100), model: str 
         """ + filters + " ORDER BY forecast_time DESC, station, model_version LIMIT %s OFFSET %s",
             (*params, size, (page - 1) * size)).fetchall()
         allowed = can_delete(db)
-    from fastapi.encoders import jsonable_encoder
     return JSONResponse(jsonable_encoder({"items": rows, "total": total, "page": page,
                          "size": size, "can_delete": allowed}), headers=NO_STORE)
 
@@ -169,7 +181,63 @@ def delete_logs(data: DeleteSelection, request: Request, admin=Depends(require_a
             deleted = delete_selected(db, keys)
             if deleted != len(keys):
                 raise HTTPException(409, "Có bản ghi đã thay đổi. Chưa xóa bản ghi nào.")
-    except InsufficientPrivilege:
+    except (InsufficientPrivilege, UndefinedTable):
         raise HTTPException(503, "Role PostgreSQL chưa có quyền xóa lịch sử.") from None
     logging.getLogger(__name__).info("Admin %s deleted %s history rows", admin["id"], deleted)
+    return JSONResponse({"deleted": deleted}, headers=NO_STORE)
+
+
+def account_logs(request, user_id, station, model, lower, upper, page, size):
+    subject = user_id.strip() or None
+    station = station.strip() or None
+    model = f"%{model.strip()}%" if model.strip() else None
+    filters = """
+        FROM da3_forecast_activity AS a JOIN da3_app_users AS u ON a.user_id = u.id
+        WHERE (%s::text IS NULL OR u.identity_subject = %s)
+          AND (%s::text IS NULL OR a.station = %s)
+          AND (%s::text IS NULL OR a.model_version ILIKE %s)
+          AND (%s::timestamptz IS NULL OR a.created_at >= %s)
+          AND (%s::timestamptz IS NULL OR a.created_at <= %s)
+    """
+    params = (subject, subject, station, station, model, model, lower, lower, upper, upper)
+    with connect(request) as db:
+        total = db.execute("SELECT count(*) AS count " + filters, params).fetchone()["count"]
+        rows = db.execute("""
+            SELECT a.id::text AS event_id, u.identity_subject AS user_id, a.created_at,
+                   a.station, a.forecast_time, a.model_version, a.hours, a.predicted_pm25
+        """ + filters + " ORDER BY a.created_at DESC, a.id DESC LIMIT %s OFFSET %s",
+            (*params, size, (page - 1) * size)).fetchall()
+        allowed = db.execute(
+            "SELECT has_table_privilege('public.da3_forecast_activity', 'DELETE') AS ok"
+        ).fetchone()["ok"]
+    return JSONResponse(jsonable_encoder({"items": rows, "total": total, "page": page,
+                         "size": size, "can_delete": allowed}), headers=NO_STORE)
+
+
+class AccountLogReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    event_id: int = Field(gt=0, le=9223372036854775807)
+
+
+class AccountDeleteSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[AccountLogReference] = Field(min_length=1, max_length=100)
+    confirm: StrictBool
+
+
+@router.delete("/api/admin/account-logs")
+def delete_account_logs(data: AccountDeleteSelection, request: Request, admin=Depends(require_admin)):
+    browser_write(request)
+    if not data.confirm:
+        raise HTTPException(400, "Cần xác nhận xóa lịch sử đã chọn.")
+    keys = {item.event_id for item in data.items}
+    try:
+        with connect(request) as db:
+            deleted = db.execute("DELETE FROM da3_forecast_activity WHERE id = ANY(%s::bigint[])",
+                                 (list(keys),)).rowcount
+            if deleted != len(keys):
+                raise HTTPException(409, "Có bản ghi đã thay đổi. Chưa xóa bản ghi nào.")
+    except (InsufficientPrivilege, UndefinedTable):
+        raise HTTPException(503, "Role PostgreSQL chưa có quyền xóa lịch sử.") from None
+    logging.getLogger(__name__).info("Admin %s deleted %s account forecast rows", admin["id"], deleted)
     return JSONResponse({"deleted": deleted}, headers=NO_STORE)
