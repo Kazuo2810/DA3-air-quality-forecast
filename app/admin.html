@@ -4,14 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quản trị · DA3</title>
-<link rel="stylesheet" href="/static/admin.css?v=1">
-<script src="/static/admin.js?v=2" defer></script>
+<script src="/static/admin-appearance.js?v=1"></script>
+<link rel="stylesheet" href="/static/admin.css?v=layout-3">
+<script src="/static/admin.js?v=layout-3" defer></script>
 </head>
 <body data-project="DA3">
-<header><a href="/">← Về DA3</a><h1>Quản trị DA3</h1></header>
-<main>
-<section aria-labelledby="users-title">
+<div class="admin-shell">
+ <aside class="admin-sidebar">
+  <a class="admin-brand" href="/admin"><span class="admin-mark" aria-hidden="true">03</span>DA3</a>
+  <nav class="admin-nav" aria-label="Điều hướng quản trị">
+   <a href="#overview">Quản trị</a>
+   <a href="#accounts">Tài khoản Shared Auth</a>
+   <a href="#predictions">Lịch sử dự báo</a>
+  </nav>
+  <a class="admin-logout" href="/oauth/logout">↪ Đăng xuất</a>
+ </aside>
+ <main class="admin-content" id="overview">
+  <header class="admin-header">
+   <div><a class="admin-back" href="/">← Về DA3</a><h1>Quản trị DA3</h1></div>
+   <div class="admin-theme" role="group" aria-label="Chế độ hiển thị">
+    <button type="button" aria-pressed="false" data-set-admin-theme="light">☀ Sáng</button>
+    <button type="button" aria-pressed="false" data-set-admin-theme="dark">☾ Tối</button>
+   </div>
+  </header>
+  <section id="accounts" aria-labelledby="users-title">
 <h2 id="users-title">Tài khoản Shared Auth</h2>
+   <div class="admin-metrics" hidden>
+    <div class="admin-metric"><span class="metric-icon" aria-hidden="true">Σ</span><span>Tài khoản khớp bộ lọc<strong data-metric="total">—</strong></span></div>
+    <div class="admin-metric"><span class="metric-icon" aria-hidden="true">Q</span><span>Quản trị viên trên trang<strong data-metric="admins">—</strong></span></div>
+    <div class="admin-metric"><span class="metric-icon" aria-hidden="true">N</span><span>Người dùng trên trang<strong data-metric="members">—</strong></span></div>
+   </div>
 <p>Thời gian hiển thị theo giờ Việt Nam.</p>
 <form id="users-form">
 <label>Tên tài khoản hoặc họ tên<input type="search" name="search" maxlength="80"></label>
@@ -21,7 +43,7 @@
 <div class="scroll"><table id="users-table"></table></div>
 <div class="pagination"><button id="users-prev" type="button" disabled>← Trước</button><span id="users-page"></span><button id="users-next" type="button" disabled>Sau →</button></div>
 </section>
-<section aria-labelledby="logs-title">
+<section id="predictions" aria-labelledby="logs-title">
 <h2 id="logs-title">Lịch sử dự báo đã lưu của DA3</h2>
 <form id="logs-form">
 <label>Nguồn lịch sử<select name="source"><option value="system">Dự báo toàn hệ thống</option><option value="account">Dự báo theo tài khoản</option></select></label>
@@ -38,6 +60,7 @@
 <p>Chọn tất cả chỉ áp dụng cho trang hiện tại. Thao tác xóa không thể hoàn tác.</p>
 <p id="delete-status" role="status"></p>
 </section>
-</main>
+ </main>
+</div>
 </body>
 </html>
