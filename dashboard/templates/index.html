@@ -231,23 +231,39 @@
       </div>
       <div data-view="about"{% if page != "about" %} hidden{% endif %}>
         <section class="panel">
-          <h2>Dự báo PM2.5 tại 12 trạm Bắc Kinh</h2>
-          <p>DA3 mô phỏng quá trình tiếp nhận số đo theo giờ và dự báo nồng độ bụi mịn PM2.5 tại từng trạm. Kết quả hiển thị theo đơn vị µg/m³ để có thể so sánh với số đo của cùng trạm và cùng giờ mục tiêu.</p>
-          <p>Dữ liệu đến từ bộ <a href="https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data">Beijing Multi-Site Air-Quality Data của UCI</a>, gồm quan trắc chất lượng không khí và khí tượng từ tháng 3/2013 đến tháng 2/2017.</p>
+          <h2>Mục tiêu và phạm vi</h2>
+          <p>DA3 mô phỏng luồng quan trắc theo giờ và dự báo nồng độ bụi mịn <strong>PM2.5</strong> tại 12 trạm Bắc Kinh ở các mốc <strong>1, 3 và 6 giờ</strong>. Các giá trị hiển thị theo µg/m³.</p>
+          <p>Nguồn quan trắc là dữ liệu lịch sử phát lại. Thời gian trên biểu đồ là thời gian trong bộ dữ liệu, vì vậy chỉ dùng cho học tập và phân tích mô phỏng.</p>
         </section>
         <section class="panel">
-          <h2>Các mô hình dự báo</h2>
-          <p>Với mốc <strong>1 giờ</strong>, ứng dụng so sánh Random Forest, Voting Ensemble và Stacking Ensemble. Mô hình dùng các số đo gần đây, đặc trưng theo thời gian và dữ liệu khí tượng để dự báo.</p>
-          <p>Với mốc <strong>3 và 6 giờ</strong>, Ridge và Random Forest dự báo trực tiếp cho từng mốc. Mục đánh giá dùng MAE và RMSE để đọc độ lệch theo µg/m³, cùng R² khi có trong báo cáo mô hình.</p>
+          <h2>Nguồn dữ liệu và đặc trưng</h2>
+          <p>Bộ <a href="https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data">Beijing Multi-Site Air Quality của UCI</a> gồm dữ liệu theo giờ từ tháng 3/2013 đến tháng 2/2017.</p>
+          <p>Đầu vào gồm các số đo ô nhiễm, biến khí tượng như nhiệt độ và tốc độ gió, cùng các đặc trưng từ PM2.5 ở những giờ trước. Mục chất lượng dữ liệu cho biết số giờ trống, giờ trùng và mức đầy đủ của cửa sổ quan trắc.</p>
         </section>
         <section class="panel">
-          <h2>Cách sử dụng</h2>
+          <h2>Mô hình theo khoảng dự báo</h2>
+          <dl>
+            <dt><strong>1 giờ</strong></dt><dd>So sánh Random Forest, Voting Ensemble và Stacking Ensemble. Voting tổng hợp dự báo từ nhiều mô hình, còn Stacking học cách kết hợp các đầu ra.</dd>
+            <dt><strong>3 và 6 giờ</strong></dt><dd>Ridge và Random Forest được huấn luyện trực tiếp cho từng mốc. Mốc đối chứng lấy PM2.5 ở giờ phát dự báo làm giá trị dự báo.</dd>
+          </dl>
+        </section>
+        <section class="panel">
+          <h2>Đánh giá và minh chứng</h2>
+          <p>Tập đánh giá được tách theo thứ tự thời gian. <strong>MAE</strong> là sai số tuyệt đối trung bình. <strong>RMSE</strong> nhấn mạnh các sai số lớn. Hai chỉ số dùng cùng đơn vị µg/m³.</p>
+          <p>Trong <a href="https://github.com/Kazuo2810/DA3-air-quality-forecast/blob/main/docs/architecture.md">báo cáo thực nghiệm</a>, MAE của Random Forest ở mốc 3 và 6 giờ lần lượt là <strong>24,24</strong> và <strong>36,39</strong>. Ridge có RMSE thấp hơn ở cả hai mốc. Trang <a href="/evaluation">Đánh giá</a> hiển thị cả hai chỉ số và số mẫu.</p>
+        </section>
+        <section class="panel">
+          <h2>Cách sử dụng dashboard</h2>
           <ol>
-            <li>Mở <a href="/forecast">Dự báo</a>, chọn trạm, mô hình và khoảng dự báo.</li>
-            <li>Đối chiếu dự báo với số đo. Bạn có thể đặt ngưỡng cá nhân để nhận cảnh báo trong bảng điều khiển.</li>
-            <li>Mở <a href="/history">Lịch sử</a> để xem dự báo đã lưu hoặc <a href="/evaluation">Đánh giá</a> để xem kết quả thực nghiệm.</li>
+            <li>Mở <a href="/forecast">Dự báo</a>, chọn trạm, mô hình và mốc thời gian. Xem bản đồ PM2.5 hoặc chọn hai trạm để đối chiếu trên cùng biểu đồ.</li>
+            <li>Dùng <strong>Dự báo rồi mở đáp án</strong> để xem một dự báo lịch sử trước khi mở số đo tại giờ mục tiêu.</li>
+            <li>Đặt ngưỡng mô phỏng, xem số lượt cảnh báo đúng, báo nhầm và bỏ sót trong <a href="/evaluation">Đánh giá</a>, hoặc mở <a href="/history">Lịch sử</a> để tra lại dự báo.</li>
           </ol>
-          <p>Dữ liệu được phát lại theo nhịp mô phỏng. Các số đo trên trang là quan trắc lịch sử, không phản ánh chất lượng không khí hiện tại.</p>
+        </section>
+        <section class="panel">
+          <h2>Kiến trúc và lưu trữ</h2>
+          <p>Shared Auth xác thực tài khoản. Gateway tiếp nhận luồng phát lại, tạo đặc trưng và gọi Model API để lấy dự báo. PostgreSQL lưu lịch sử dự báo 1 giờ. Phần đối chiếu theo phiên dùng những cặp dự báo và quan trắc đã ghép trong bộ nhớ.</p>
+          <p>Màu trên bản đồ biểu thị nồng độ PM2.5 dự báo. Ngưỡng đặt trong dashboard dùng cho cảnh báo mô phỏng.</p>
         </section>
       </div>
     </main>
