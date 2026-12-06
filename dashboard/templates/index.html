@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
-  <link rel="stylesheet" href="/static/styles.css?v=replay-4">
-  <script src="/static/dashboard.js?v=replay-5" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=about-1">
+  <script src="/static/dashboard.js?v=about-1" defer></script>
 </head>
 <body>
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
@@ -22,6 +22,9 @@
       <a href="/evaluation" aria-label="Đánh giá" title="Đánh giá"{% if page == "evaluation" %} aria-current="page"{% endif %}>
         <span class="nav-icon" aria-hidden="true">≋</span><span class="nav-label">Đánh giá</span>
       </a>
+      <a href="/about" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
+        <span class="nav-icon" aria-hidden="true">ⓘ</span><span class="nav-label">Giới thiệu</span>
+      </a>
     </nav>
     {% if is_admin %}<a class="sidebar-logout" href="/admin" aria-label="Quản trị" title="Quản trị">
       <span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Quản trị</span>
@@ -34,10 +37,10 @@
     <header>
       <small>DA3 · BEIJING MULTI-SITE</small>
       <h1>{{ title }}</h1>
-      <span id="connection" role="status">Đang kết nối…</span>
+      <span id="connection" role="status"{% if page == "about" %} hidden{% endif %}>Đang kết nối…</span>
     </header>
     <main data-page="{{ page }}">
-      <section class="station-toolbar panel" aria-label="Bộ lọc dữ liệu">
+      <section id="dashboardFilters" class="station-toolbar panel" aria-label="Bộ lọc dữ liệu"{% if page == "about" %} hidden{% endif %}>
         <div id="stationFilter"{% if page == "evaluation" %} hidden{% endif %}>
           <label for="stationSelect">Trạm quan trắc</label>
           <select id="stationSelect"><option value="">Đang tải trạm…</option></select>
@@ -124,6 +127,27 @@
         <p>Trạm có dự báo: <b id="stationCount">—</b> · Mô hình: <b id="modelName">—</b></p>
         <div id="systemStatus">Đang kiểm tra…</div>
       </section>
+      </div>
+      <div data-view="about"{% if page != "about" %} hidden{% endif %}>
+        <section class="panel">
+          <h2>Dự báo PM2.5 tại 12 trạm Bắc Kinh</h2>
+          <p>DA3 mô phỏng quá trình tiếp nhận số đo theo giờ và dự báo nồng độ bụi mịn PM2.5 tại từng trạm. Kết quả hiển thị theo đơn vị µg/m³ để có thể so sánh với số đo của cùng trạm và cùng giờ mục tiêu.</p>
+          <p>Dữ liệu đến từ bộ <a href="https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data">Beijing Multi-Site Air-Quality Data của UCI</a>, gồm quan trắc chất lượng không khí và khí tượng từ tháng 3/2013 đến tháng 2/2017.</p>
+        </section>
+        <section class="panel">
+          <h2>Các mô hình dự báo</h2>
+          <p>Với mốc <strong>1 giờ</strong>, ứng dụng so sánh Random Forest, Voting Ensemble và Stacking Ensemble. Mô hình dùng các số đo gần đây, đặc trưng theo thời gian và dữ liệu khí tượng để dự báo.</p>
+          <p>Với mốc <strong>3 và 6 giờ</strong>, hai mô hình Ridge dự báo trực tiếp cho từng mốc. Mục đánh giá dùng MAE và RMSE để đọc độ lệch theo µg/m³, cùng R² khi có trong báo cáo mô hình.</p>
+        </section>
+        <section class="panel">
+          <h2>Cách sử dụng</h2>
+          <ol>
+            <li>Mở <a href="/">Dự báo</a>, chọn trạm, mô hình và khoảng dự báo.</li>
+            <li>Đối chiếu dự báo với số đo. Bạn có thể đặt ngưỡng cá nhân để nhận cảnh báo trong bảng điều khiển.</li>
+            <li>Mở <a href="/history">Lịch sử</a> để xem dự báo đã lưu hoặc <a href="/evaluation">Đánh giá</a> để xem kết quả thực nghiệm.</li>
+          </ol>
+          <p>Dữ liệu được phát lại theo nhịp mô phỏng. Các số đo trên trang là quan trắc lịch sử, không phản ánh chất lượng không khí hiện tại.</p>
+        </section>
       </div>
     </main>
   </div>

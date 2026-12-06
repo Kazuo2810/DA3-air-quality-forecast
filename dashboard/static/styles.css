@@ -171,3 +171,10 @@ header, main { max-width: 1480px; }
  .station-map { min-width: 480px; }
  .station-map-scroll { overflow-x: auto; }
 }
+
+[data-view="about"] .panel { line-height: 1.65; }
+[data-view="about"] .panel > h2 { margin-top: 0; }
+[data-view="about"] a { color: inherit; text-underline-offset: 3px; }
+[data-view="about"] li + li { margin-top: .35rem; }
+
+#connection[hidden], #dashboardFilters[hidden] { display: none; }

@@ -144,6 +144,7 @@ function drawEvaluation(model, health) {
 let refreshing = false;
 let modelSelection = 0;
 async function refresh(record = false) {
+ if (activePage === "about") return;
  if (refreshing || requestingLogin) return;
  refreshing = true;
  const selection = modelSelection;
@@ -462,12 +463,14 @@ const pages = {
  "/": ["forecast", "Dự báo thời gian thực"],
  "/history": ["history", "Lịch sử dự báo"],
  "/evaluation": ["evaluation", "Đánh giá mô hình"],
+ "/about": ["about", "Giới thiệu"],
 };
 const sidebarLinks = Array.from($("sidebarNav").querySelectorAll("a"));
 
 function showPage(path) {
  const [page, title] = pages[path];
  if (page === activePage) return;
+ const leavingAbout = activePage === "about";
  activePage = page;
  main.dataset.page = page;
  historyRequest += 1;
@@ -475,6 +478,8 @@ function showPage(path) {
   view.hidden = view.dataset.view !== page;
  });
  $("stationFilter").hidden = page === "evaluation";
+ $("dashboardFilters").hidden = page === "about";
+ $("connection").hidden = page === "about";
  sidebarLinks.forEach(link => {
   if (link.pathname === path) link.setAttribute("aria-current", "page");
   else link.removeAttribute("aria-current");
@@ -482,6 +487,8 @@ function showPage(path) {
  document.querySelector("h1").textContent = title;
  document.title = title + " · DA3";
  window.scrollTo(0, 0);
+ if (page === "about") return;
+ if (leavingAbout) refresh();
  draw();
  if (page === "history") refreshHistory();
  if (page === "evaluation") {

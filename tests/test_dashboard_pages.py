@@ -8,6 +8,7 @@ from app import main
     ("/", "forecast"),
     ("/history", "history"),
     ("/evaluation", "evaluation"),
+    ("/about", "about"),
 ])
 def test_dashboard_pages_have_real_links_and_distinct_content(monkeypatch, path, page):
     async def signed_in(request, response):
@@ -21,7 +22,7 @@ def test_dashboard_pages_have_real_links_and_distinct_content(monkeypatch, path,
     assert response.text.count('aria-current="page"') == 1
     assert all(f'href="{route}"' in response.text for route in main.DASHBOARD_PAGES)
     assert f'<main data-page="{page}">' in response.text
-    for view in ("forecast", "history", "evaluation"):
+    for view in ("forecast", "history", "evaluation", "about"):
         hidden = "" if view == page else " hidden"
         assert f'<div data-view="{view}"{hidden}>' in response.text
 

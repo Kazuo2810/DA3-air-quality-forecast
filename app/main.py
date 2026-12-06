@@ -150,12 +150,14 @@ DASHBOARD_PAGES = {
     "/": ("forecast", "Dự báo thời gian thực"),
     "/history": ("history", "Lịch sử dự báo"),
     "/evaluation": ("evaluation", "Đánh giá mô hình"),
+    "/about": ("about", "Giới thiệu"),
 }
 
 
 @app.get("/", response_class=HTMLResponse)
 @app.get("/history", response_class=HTMLResponse)
 @app.get("/evaluation", response_class=HTMLResponse)
+@app.get("/about", response_class=HTMLResponse)
 async def dashboard(request: Request, response: Response):
     try:
         user = await current_user(request, response)
