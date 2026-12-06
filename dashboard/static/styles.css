@@ -49,13 +49,13 @@ a { color: var(--gold); text-underline-offset: 3px; }
 }
 .sidebar a:hover, .sidebar a[aria-current="page"] { background: #26303a; color: var(--gold); }
 .sidebar a[aria-current="page"] { box-shadow: inset 2px 0 var(--gold); }
+.sidebar-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.sidebar-wordmark { font: 500 1.35rem var(--serif); letter-spacing: .04em; }
 #sidebarToggle {
-  align-self: center; min-height: 44px; margin-bottom: 8px; padding: 0 4px;
-  border: 0; background: transparent; color: var(--text);
-  font: 500 1.35rem var(--serif); letter-spacing: .04em;
+  display: grid; place-items: center; flex: none; width: 43px; height: 44px; padding: 0;
+  background: #142332; color: var(--muted);
 }
 #sidebarToggle:hover { color: var(--gold); }
-.sidebar-collapsed #sidebarToggle { font-size: 1rem; }
 
 .sidebar-account { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
 .account-identity { display: flex; align-items: center; gap: 10px; padding: 8px 10px; color: var(--text); }

@@ -4,14 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
-  <link rel="stylesheet" href="/static/styles.css?v=da3-wordmark">
+  <link rel="stylesheet" href="/static/styles.css?v=da3-menu">
   <script src="/static/dashboard.js?v=account-legend" defer></script>
 </head>
 <body data-page="{{ page }}">
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
   <aside class="sidebar" aria-label="Thanh điều hướng DA3">
-    <button id="sidebarToggle" type="button" aria-controls="sidebarNav" aria-expanded="true"
-            aria-label="Thu gọn thanh điều hướng">DA3</button>
+    <div class="sidebar-heading">
+      <button id="sidebarToggle" type="button" aria-controls="sidebarNav" aria-expanded="true"
+              aria-label="Thu gọn thanh điều hướng">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <strong class="sidebar-wordmark nav-label">DA3</strong>
+    </div>
     <nav id="sidebarNav" aria-label="Chức năng DA3">
       <a href="/" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span class="nav-label">Giới thiệu</span>
