@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
   <link rel="stylesheet" href="/static/styles.css?v=about-1">
-  <script src="/static/dashboard.js?v=about-1" defer></script>
+  <script src="/static/dashboard.js?v=about-default" defer></script>
 </head>
 <body>
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
@@ -13,7 +13,10 @@
     <button id="sidebarToggle" type="button" aria-controls="sidebarNav" aria-expanded="true"
             aria-label="Thu gọn thanh điều hướng">☰</button>
     <nav id="sidebarNav" aria-label="Chức năng DA3">
-      <a href="/" aria-label="Dự báo" title="Dự báo"{% if page == "forecast" %} aria-current="page"{% endif %}>
+      <a href="/" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
+        <span class="nav-icon" aria-hidden="true">ⓘ</span><span class="nav-label">Giới thiệu</span>
+      </a>
+      <a href="/forecast" aria-label="Dự báo" title="Dự báo"{% if page == "forecast" %} aria-current="page"{% endif %}>
         <span class="nav-icon" aria-hidden="true">↗</span><span class="nav-label">Dự báo</span>
       </a>
       <a href="/history" aria-label="Lịch sử" title="Lịch sử"{% if page == "history" %} aria-current="page"{% endif %}>
@@ -21,9 +24,6 @@
       </a>
       <a href="/evaluation" aria-label="Đánh giá" title="Đánh giá"{% if page == "evaluation" %} aria-current="page"{% endif %}>
         <span class="nav-icon" aria-hidden="true">≋</span><span class="nav-label">Đánh giá</span>
-      </a>
-      <a href="/about" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
-        <span class="nav-icon" aria-hidden="true">ⓘ</span><span class="nav-label">Giới thiệu</span>
       </a>
     </nav>
     {% if is_admin %}<a class="sidebar-logout" href="/admin" aria-label="Quản trị" title="Quản trị">
@@ -142,7 +142,7 @@
         <section class="panel">
           <h2>Cách sử dụng</h2>
           <ol>
-            <li>Mở <a href="/">Dự báo</a>, chọn trạm, mô hình và khoảng dự báo.</li>
+            <li>Mở <a href="/forecast">Dự báo</a>, chọn trạm, mô hình và khoảng dự báo.</li>
             <li>Đối chiếu dự báo với số đo. Bạn có thể đặt ngưỡng cá nhân để nhận cảnh báo trong bảng điều khiển.</li>
             <li>Mở <a href="/history">Lịch sử</a> để xem dự báo đã lưu hoặc <a href="/evaluation">Đánh giá</a> để xem kết quả thực nghiệm.</li>
           </ol>

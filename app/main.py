@@ -147,17 +147,17 @@ app.include_router(admin.router)
 
 
 DASHBOARD_PAGES = {
-    "/": ("forecast", "Dự báo thời gian thực"),
+    "/": ("about", "Giới thiệu"),
+    "/forecast": ("forecast", "Dự báo thời gian thực"),
     "/history": ("history", "Lịch sử dự báo"),
     "/evaluation": ("evaluation", "Đánh giá mô hình"),
-    "/about": ("about", "Giới thiệu"),
 }
 
 
 @app.get("/", response_class=HTMLResponse)
 @app.get("/history", response_class=HTMLResponse)
 @app.get("/evaluation", response_class=HTMLResponse)
-@app.get("/about", response_class=HTMLResponse)
+@app.get("/forecast", response_class=HTMLResponse)
 async def dashboard(request: Request, response: Response):
     try:
         user = await current_user(request, response)
@@ -174,6 +174,11 @@ async def dashboard(request: Request, response: Response):
         "model_options": [(key, MODEL_LABELS[key]) for key in configured_model_keys()],
         "default_model": default_model_key(),
     })
+
+
+@app.get("/about", include_in_schema=False)
+def about_alias():
+    return RedirectResponse("/", status_code=307)
 
 
 @app.get("/health")

@@ -5,10 +5,10 @@ from app import main
 
 
 @pytest.mark.parametrize(("path", "page"), [
-    ("/", "forecast"),
+    ("/", "about"),
+    ("/forecast", "forecast"),
     ("/history", "history"),
     ("/evaluation", "evaluation"),
-    ("/about", "about"),
 ])
 def test_dashboard_pages_have_real_links_and_distinct_content(monkeypatch, path, page):
     async def signed_in(request, response):

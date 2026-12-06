@@ -460,10 +460,10 @@ $("modelSelect").addEventListener("change", event => {
  refresh();
 });
 const pages = {
- "/": ["forecast", "Dự báo thời gian thực"],
+ "/": ["about", "Giới thiệu"],
+ "/forecast": ["forecast", "Dự báo thời gian thực"],
  "/history": ["history", "Lịch sử dự báo"],
  "/evaluation": ["evaluation", "Đánh giá mô hình"],
- "/about": ["about", "Giới thiệu"],
 };
 const sidebarLinks = Array.from($("sidebarNav").querySelectorAll("a"));
 
