@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
-  <link rel="stylesheet" href="/static/styles.css?v=station-analysis">
-  <script src="/static/dashboard.js?v=station-analysis" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=nightfall">
+  <script src="/static/dashboard.js?v=nightfall" defer></script>
 </head>
-<body>
+<body data-page="{{ page }}">
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
   <aside class="sidebar" aria-label="Thanh điều hướng DA3">
     <button id="sidebarToggle" type="button" aria-controls="sidebarNav" aria-expanded="true"
             aria-label="Thu gọn thanh điều hướng">☰</button>
+    <div class="brand" aria-label="DA3 · Chất lượng không khí"><span class="brand-mark" aria-hidden="true">≋</span><strong class="nav-label">DA3</strong></div>
     <nav id="sidebarNav" aria-label="Chức năng DA3">
       <a href="/" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
         <span class="nav-icon" aria-hidden="true">ⓘ</span><span class="nav-label">Giới thiệu</span>
@@ -34,9 +35,16 @@
     </a>
   </aside>
   <div class="dashboard-content">
-    <header>
-      <small>DA3 · BEIJING MULTI-SITE</small>
-      <h1>{{ title }}</h1>
+    <header class="page-hero">
+      <small>BẮC KINH &nbsp;·&nbsp; 12 TRẠM QUAN TRẮC</small>
+      <h1>{{ "Chất lượng không khí Bắc Kinh" if page == "about" else title }}</h1>
+      <p id="heroDescription" data-about="Theo dõi PM2.5 và khám phá dự báo từ dữ liệu quan trắc lịch sử." data-forecast="Quan trắc và dự báo PM2.5 từ phiên mô phỏng hiện tại." data-history="Đối chiếu dự báo với số đo tại cùng trạm và giờ mục tiêu." data-evaluation="So sánh sai số, khả năng phát hiện vượt ngưỡng và chất lượng dữ liệu.">{{ {
+        'about': 'Theo dõi PM2.5 và khám phá dự báo từ dữ liệu quan trắc lịch sử.',
+        'forecast': 'Quan trắc và dự báo PM2.5 từ phiên mô phỏng hiện tại.',
+        'history': 'Đối chiếu dự báo với số đo tại cùng trạm và giờ mục tiêu.',
+        'evaluation': 'So sánh sai số, khả năng phát hiện vượt ngưỡng và chất lượng dữ liệu.'
+      }[page] }}</p>
+      <a class="hero-action" href="/forecast"{% if page != "about" %} hidden{% endif %}>Xem dự báo <span aria-hidden="true">→</span></a>
       <span id="connection" role="status"{% if page == "about" %} hidden{% endif %}>Đang kết nối…</span>
     </header>
     <main data-page="{{ page }}">
@@ -68,7 +76,18 @@
         <article><span>PM2.5 dự báo</span><div><b id="predicted">—</b> µg/m³</div></article>
         <article><span>Khoảng dự báo</span><div><b id="horizon">—</b> giờ</div></article>
       </section>
-      <section class="panel">
+      <div class="forecast-overview">
+      <section class="panel trend-panel">
+        <h2>So sánh hai trạm</h2>
+        <div class="station-toolbar">
+          <p>Trạm thứ nhất <strong id="firstComparisonStation">—</strong></p>
+          <label for="secondStation">Trạm thứ hai</label>
+          <select id="secondStation"></select>
+        </div>
+        <p id="twoStationStatus" role="status"></p>
+        <div class="chart station-chart"><canvas id="twoStationChart" aria-label="Quan trắc và dự báo của hai trạm" role="img"></canvas></div>
+      </section>
+      <section class="panel map-panel">
         <h2>Bản đồ 12 trạm Bắc Kinh</h2>
         <p>Chọn một trạm để xem số đo và dự báo. Các vị trí dùng tọa độ xấp xỉ.</p>
         <div class="station-toolbar">
@@ -83,16 +102,7 @@
         <div class="station-map-scroll"><div id="stationMap" class="station-map" role="group" aria-label="Các trạm quan trắc Bắc Kinh"></div></div>
         <p id="mapDetail" role="status"></p>
       </section>
-      <section class="panel">
-        <h2>So sánh hai trạm</h2>
-        <div class="station-toolbar">
-          <p>Trạm thứ nhất <strong id="firstComparisonStation">—</strong></p>
-          <label for="secondStation">Trạm thứ hai</label>
-          <select id="secondStation"></select>
-        </div>
-        <p id="twoStationStatus" role="status"></p>
-        <div class="chart station-chart"><canvas id="twoStationChart" aria-label="Quan trắc và dự báo của hai trạm" role="img"></canvas></div>
-      </section>
+      </div>
       <section class="panel">
         <h2>Cảnh báo theo ngưỡng cá nhân</h2>
         <form id="thresholdForm" class="station-toolbar">

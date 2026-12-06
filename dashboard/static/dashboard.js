@@ -166,7 +166,7 @@ async function refresh(record = false) {
   const model = latest.model;
   lastModel = model;
   all = latest.forecasts || [];
-  $("connection").textContent = health.consumer_connected ? "Realtime đang kết nối" : "Đang kết nối lại";
+  $("connection").textContent = health.consumer_connected ? "Phiên mô phỏng đang kết nối" : "Đang kết nối lại";
   lastHealth = health;
   if (activePage === "evaluation") drawEvaluation(model, health);
   const stations = [...new Set(all.map(row => row.station))].sort();
@@ -234,7 +234,11 @@ function loadChart() {
   chartScript = new Promise((resolve, reject) => {
    const script = document.createElement("script");
    script.src = "https://cdn.jsdelivr.net/npm/chart.js";
-   script.onload = resolve;
+   script.onload = () => {
+    Chart.defaults.color = "#b2c2d1";
+    Chart.defaults.borderColor = "#344858";
+    resolve();
+   };
    script.onerror = () => { script.remove(); reject(Error("Chart.js")); };
    document.head.append(script);
   }).catch(error => { chartScript = undefined; throw error; });
@@ -297,8 +301,8 @@ async function refreshHistory() {
    const data = {
      labels: rows.map(row => observationTime(row.forecast_time)),
      datasets: [
-      {label: "Quan trắc", data: rows.map(row => row.actual_pm25), borderColor: "#3679dc", backgroundColor: "#dceaff", tension: .18},
-      {label: "Dự báo +" + hours + " giờ", data: rows.map(row => row.predicted_pm25), borderColor: "#e49a13", backgroundColor: "#fff0c7", tension: .18}
+      {label: "Quan trắc", data: rows.map(row => row.actual_pm25), borderColor: "#8bc6ee", backgroundColor: "#dceaff", tension: .18},
+      {label: "Dự báo +" + hours + " giờ", data: rows.map(row => row.predicted_pm25), borderColor: "#f5c581", backgroundColor: "#fff0c7", tension: .18}
      ]
    };
    if (historyChart) {
@@ -514,7 +518,7 @@ async function drawTwoStations() {
  stations.forEach((station, index) => {
   const observations = recentStations.find(row => row.station === station)?.observations || [];
   const forecast = all.find(row => row.station === station);
-  const color = index === 0 ? "#2366bc" : "#ac5426";
+  const color = index === 0 ? "#8bc6ee" : "#f5c581";
   const observed = new Map(observations.map(row => [row.hour, row.pm25]));
   const predicted = new Map();
   if (forecast && forecast.source_session_id === diagnosticsSession && observed.has(forecast.observation_time)) {
@@ -697,7 +701,7 @@ $("modelSelect").addEventListener("change", event => {
 });
 const pages = {
  "/": ["about", "Giới thiệu"],
- "/forecast": ["forecast", "Dự báo thời gian thực"],
+ "/forecast": ["forecast", "Dự báo PM2.5"],
  "/history": ["history", "Lịch sử dự báo"],
  "/evaluation": ["evaluation", "Đánh giá mô hình"],
 };
@@ -720,7 +724,10 @@ function showPage(path) {
   if (link.pathname === path) link.setAttribute("aria-current", "page");
   else link.removeAttribute("aria-current");
  });
- document.querySelector("h1").textContent = title;
+ document.body.dataset.page = page;
+ document.querySelector("h1").textContent = page === "about" ? "Chất lượng không khí Bắc Kinh" : title;
+ $("heroDescription").textContent = $("heroDescription").dataset[page];
+ document.querySelector(".hero-action").hidden = page !== "about";
  document.title = title + " · DA3";
  window.scrollTo(0, 0);
  if (page === "about") return;
