@@ -510,11 +510,10 @@ async function drawTwoStations() {
  if (stations.some(station => !station)) {
   twoStationChart?.destroy();
   twoStationChart = undefined;
-  $("twoStationChart").parentElement.hidden = true;
+  $("twoStationPlot").hidden = true;
   setText("twoStationStatus", "Chọn hai trạm khác nhau để xem biểu đồ.");
   return;
  }
- $("twoStationChart").parentElement.hidden = false;
  const times = new Set();
  const datasets = [];
  stations.forEach((station, index) => {
@@ -536,6 +535,7 @@ async function drawTwoStations() {
  if (!hours.length) {
   twoStationChart?.destroy();
   twoStationChart = undefined;
+  $("twoStationPlot").hidden = true;
   setText("twoStationStatus", "Đang chờ quan trắc của hai trạm.");
   return;
  }
@@ -546,12 +546,22 @@ async function drawTwoStations() {
    labels: hours.map(observationTime),
    datasets: datasets.map(dataset => ({...dataset, data: hours.map(hour => dataset.data.get(hour) ?? null)}))
   };
+  $("twoStationPlot").hidden = false;
+  stations.forEach((station, index) => setText("legendStation" + index, station));
+  const legendButtons = $("twoStationLegend").querySelectorAll("button");
+  for (const button of legendButtons) {
+   const index = Number(button.dataset.series);
+   if (index % 2) button.textContent = "Dự báo +" + currentHours() + " giờ";
+   button.setAttribute("aria-label", data.datasets[index].label);
+   button.setAttribute("aria-pressed", String(twoStationChart?.isDatasetVisible(index) ?? true));
+  }
   if (twoStationChart) {
    twoStationChart.data = data;
    twoStationChart.update("none");
   } else {
    twoStationChart = new Chart($("twoStationChart"), {type: "line", data, options: {
     responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: {legend: {display: false}},
     scales: {y: {beginAtZero: true, title: {display: true, text: "PM2.5 (µg/m³)"}}}
    }});
   }
@@ -561,6 +571,16 @@ async function drawTwoStations() {
   if (request === twoStationRequest) setText("twoStationStatus", "Chưa tải được biểu đồ.");
  }
 }
+$("twoStationLegend").addEventListener("click", event => {
+ const button = event.target.closest("button[data-series]");
+ if (!button || !twoStationChart) return;
+ const index = Number(button.dataset.series);
+ const visible = !twoStationChart.isDatasetVisible(index);
+ twoStationChart.setDatasetVisibility(index, visible);
+ button.setAttribute("aria-pressed", String(visible));
+ twoStationChart.update("none");
+});
+
 const comparisonStationSelects = [$("firstStation"), $("secondStation")];
 for (const select of comparisonStationSelects) {
  select.replaceChildren(new Option("Chọn trạm", ""), ...Object.keys(mapCoordinates).sort().map(name => new Option(name, name)));

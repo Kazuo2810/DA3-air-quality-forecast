@@ -172,6 +172,7 @@ async def dashboard(request: Request, response: Response):
     return templates.TemplateResponse(request=request, name="index.html", context={
         "page": page,
         "local_user_id": user.get("id", ""),
+        "account_name": user.get("username") or user.get("name") or "Tài khoản DA3",
         "is_admin": user.get("is_admin") is True,
         "title": title,
         "model_options": [(key, MODEL_LABELS[key]) for key in configured_model_keys()],

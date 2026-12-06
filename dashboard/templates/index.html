@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
-  <link rel="stylesheet" href="/static/styles.css?v=vi-stations">
-  <script src="/static/dashboard.js?v=vi-stations" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=account-legend">
+  <script src="/static/dashboard.js?v=account-legend" defer></script>
 </head>
 <body data-page="{{ page }}">
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
   <aside class="sidebar" aria-label="Thanh điều hướng DA3">
+    <div class="sidebar-heading">
     <button id="sidebarToggle" type="button" aria-controls="sidebarNav" aria-expanded="true"
             aria-label="Thu gọn thanh điều hướng"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <div class="brand" aria-label="DA3 · Chất lượng không khí"><svg class="brand-mark nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c3-4 6 4 9 0s6 4 9 0M3 12c3-4 6 4 9 0s6 4 9 0M3 17c3-4 6 4 9 0s6 4 9 0"/></svg><strong class="nav-label">DA3</strong></div>
+    </div>
     <nav id="sidebarNav" aria-label="Chức năng DA3">
       <a href="/" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span class="nav-label">Giới thiệu</span>
@@ -27,12 +29,18 @@
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M7 14v-4m5 4V6m5 8V9"/></svg><span class="nav-label">Đánh giá</span>
       </a>
     </nav>
-    {% if is_admin %}<a class="sidebar-logout" href="/admin" aria-label="Quản trị" title="Quản trị">
+    {% if is_admin %}<a href="/admin" aria-label="Quản trị" title="Quản trị">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2"/></svg><span class="nav-label">Quản trị</span>
     </a>{% endif %}
+    <div class="sidebar-account">
+      <div class="account-identity" title="{{ account_name }}" aria-label="Tài khoản {{ account_name }}">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg>
+        <span class="nav-label">{{ account_name }}</span>
+      </div>
     <a class="sidebar-logout" href="/oauth/logout" aria-label="Đăng xuất" title="Đăng xuất">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m0-8h11m-4-4 4 4-4 4"/></svg><span class="nav-label">Đăng xuất</span>
     </a>
+    </div>
   </aside>
   <div class="dashboard-content">
     <header class="page-hero">
@@ -86,7 +94,18 @@
           <select id="secondStation"></select>
         </div>
         <p id="twoStationStatus" role="status"></p>
+        <div id="twoStationPlot" hidden>
+          <div id="twoStationLegend" class="station-legend" role="group" aria-label="Chú giải hai trạm">
+            {% for index in range(2) %}
+            <div class="station-legend-row">
+              <strong id="legendStation{{ index }}"></strong>
+              <button type="button" data-series="{{ index * 2 }}" aria-pressed="true">Quan trắc</button>
+              <button type="button" data-series="{{ index * 2 + 1 }}" aria-pressed="true">Dự báo</button>
+            </div>
+            {% endfor %}
+          </div>
         <div class="chart station-chart"><canvas id="twoStationChart" aria-label="Quan trắc và dự báo của hai trạm" role="img"></canvas></div>
+        </div>
       </section>
       <section class="panel map-panel">
         <h2>Bản đồ 12 trạm Bắc Kinh</h2>
