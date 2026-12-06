@@ -4,34 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
-  <link rel="stylesheet" href="/static/styles.css?v=nightfall-2">
-  <script src="/static/dashboard.js?v=nightfall" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=vi-stations">
+  <script src="/static/dashboard.js?v=vi-stations" defer></script>
 </head>
 <body data-page="{{ page }}">
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
   <aside class="sidebar" aria-label="Thanh điều hướng DA3">
     <button id="sidebarToggle" type="button" aria-controls="sidebarNav" aria-expanded="true"
-            aria-label="Thu gọn thanh điều hướng">☰</button>
-    <div class="brand" aria-label="DA3 · Chất lượng không khí"><span class="brand-mark" aria-hidden="true">≋</span><strong class="nav-label">DA3</strong></div>
+            aria-label="Thu gọn thanh điều hướng"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="brand" aria-label="DA3 · Chất lượng không khí"><svg class="brand-mark nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c3-4 6 4 9 0s6 4 9 0M3 12c3-4 6 4 9 0s6 4 9 0M3 17c3-4 6 4 9 0s6 4 9 0"/></svg><strong class="nav-label">DA3</strong></div>
     <nav id="sidebarNav" aria-label="Chức năng DA3">
       <a href="/" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
-        <span class="nav-icon" aria-hidden="true">ⓘ</span><span class="nav-label">Giới thiệu</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span class="nav-label">Giới thiệu</span>
       </a>
       <a href="/forecast" aria-label="Dự báo" title="Dự báo"{% if page == "forecast" %} aria-current="page"{% endif %}>
-        <span class="nav-icon" aria-hidden="true">↗</span><span class="nav-label">Dự báo</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 7-9m-6 0h6v6"/></svg><span class="nav-label">Dự báo</span>
       </a>
       <a href="/history" aria-label="Lịch sử" title="Lịch sử"{% if page == "history" %} aria-current="page"{% endif %}>
-        <span class="nav-icon" aria-hidden="true">◷</span><span class="nav-label">Lịch sử</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><span class="nav-label">Lịch sử</span>
       </a>
       <a href="/evaluation" aria-label="Đánh giá" title="Đánh giá"{% if page == "evaluation" %} aria-current="page"{% endif %}>
-        <span class="nav-icon" aria-hidden="true">≋</span><span class="nav-label">Đánh giá</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M7 14v-4m5 4V6m5 8V9"/></svg><span class="nav-label">Đánh giá</span>
       </a>
     </nav>
     {% if is_admin %}<a class="sidebar-logout" href="/admin" aria-label="Quản trị" title="Quản trị">
-      <span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Quản trị</span>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2"/></svg><span class="nav-label">Quản trị</span>
     </a>{% endif %}
     <a class="sidebar-logout" href="/oauth/logout" aria-label="Đăng xuất" title="Đăng xuất">
-      <span class="nav-icon" aria-hidden="true">⇥</span><span class="nav-label">Đăng xuất</span>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m0-8h11m-4-4 4 4-4 4"/></svg><span class="nav-label">Đăng xuất</span>
     </a>
   </aside>
   <div class="dashboard-content">
@@ -80,7 +80,8 @@
       <section class="panel trend-panel">
         <h2>So sánh hai trạm</h2>
         <div class="station-toolbar">
-          <p>Trạm thứ nhất <strong id="firstComparisonStation">—</strong></p>
+          <label for="firstStation">Trạm thứ nhất</label>
+          <select id="firstStation"></select>
           <label for="secondStation">Trạm thứ hai</label>
           <select id="secondStation"></select>
         </div>

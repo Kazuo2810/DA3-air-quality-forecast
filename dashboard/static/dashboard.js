@@ -469,12 +469,6 @@ function replaceRows(id, rows) {
 
 function refreshStationOptions() {
  const stations = Object.keys(mapCoordinates).sort();
- const second = $("secondStation");
- const previous = second.value;
- const alternatives = stations.filter(station => station !== selected);
- second.replaceChildren(...alternatives.map(station => new Option(station, station)));
- if (alternatives.includes(previous)) second.value = previous;
- setText("firstComparisonStation", selected || "—");
  const evaluation = $("evaluationStation");
  const evaluated = evaluation.value;
  evaluation.replaceChildren(...stations.map(station => new Option(station, station)));
@@ -512,7 +506,15 @@ let twoStationRequest = 0;
 async function drawTwoStations() {
  if (activePage !== "forecast") return;
  const request = ++twoStationRequest;
- const stations = [selected, $("secondStation").value];
+ const stations = [$("firstStation").value, $("secondStation").value];
+ if (stations.some(station => !station)) {
+  twoStationChart?.destroy();
+  twoStationChart = undefined;
+  $("twoStationChart").parentElement.hidden = true;
+  setText("twoStationStatus", "Chọn hai trạm khác nhau để xem biểu đồ.");
+  return;
+ }
+ $("twoStationChart").parentElement.hidden = false;
  const times = new Set();
  const datasets = [];
  stations.forEach((station, index) => {
@@ -559,7 +561,19 @@ async function drawTwoStations() {
   if (request === twoStationRequest) setText("twoStationStatus", "Chưa tải được biểu đồ.");
  }
 }
-$("secondStation").addEventListener("change", drawTwoStations);
+const comparisonStationSelects = [$("firstStation"), $("secondStation")];
+for (const select of comparisonStationSelects) {
+ select.replaceChildren(new Option("Chọn trạm", ""), ...Object.keys(mapCoordinates).sort().map(name => new Option(name, name)));
+ select.addEventListener("change", () => {
+  for (const [index, input] of comparisonStationSelects.entries()) {
+   const otherStation = comparisonStationSelects[1 - index].value;
+   for (const option of input.options) {
+    option.disabled = Boolean(otherStation) && option.value === otherStation;
+   }
+  }
+  drawTwoStations();
+ });
+}
 
 let demoCaseRequest = 0;
 let lockedDemoCase;
