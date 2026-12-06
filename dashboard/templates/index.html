@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
-  <link rel="stylesheet" href="/static/styles.css?v=about-1">
-  <script src="/static/dashboard.js?v=about-default" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=station-analysis">
+  <script src="/static/dashboard.js?v=station-analysis" defer></script>
 </head>
 <body>
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
@@ -71,8 +71,27 @@
       <section class="panel">
         <h2>Bản đồ 12 trạm Bắc Kinh</h2>
         <p>Chọn một trạm để xem số đo và dự báo. Các vị trí dùng tọa độ xấp xỉ.</p>
+        <div class="station-toolbar">
+          <label for="mapHours">Giờ dự báo trên bản đồ</label>
+          <select id="mapHours"><option value="1">+1 giờ</option><option value="3">+3 giờ</option><option value="6">+6 giờ</option></select>
+        </div>
+        <ul class="map-legend" aria-label="Thang nồng độ PM2.5, đơn vị µg/m³">
+          <li data-band="low">&lt; 25</li><li data-band="medium">25 đến &lt; 50</li>
+          <li data-band="high">50 đến &lt; 100</li><li data-band="very-high">≥ 100</li>
+          <li data-band="missing">Chưa có dự báo</li>
+        </ul>
         <div class="station-map-scroll"><div id="stationMap" class="station-map" role="group" aria-label="Các trạm quan trắc Bắc Kinh"></div></div>
         <p id="mapDetail" role="status"></p>
+      </section>
+      <section class="panel">
+        <h2>So sánh hai trạm</h2>
+        <div class="station-toolbar">
+          <p>Trạm thứ nhất <strong id="firstComparisonStation">—</strong></p>
+          <label for="secondStation">Trạm thứ hai</label>
+          <select id="secondStation"></select>
+        </div>
+        <p id="twoStationStatus" role="status"></p>
+        <div class="chart station-chart"><canvas id="twoStationChart" aria-label="Quan trắc và dự báo của hai trạm" role="img"></canvas></div>
       </section>
       <section class="panel">
         <h2>Cảnh báo theo ngưỡng cá nhân</h2>
@@ -85,11 +104,28 @@
       </section>
       <section class="panel">
         <h2>So sánh cùng một giờ quan trắc</h2>
-        <button id="compareModels" type="button">So sánh ba mô hình +1 giờ</button>
+        <button id="compareModels" type="button">So sánh mô hình</button>
         <p id="compareStatus" role="status">Chọn trạm rồi chạy so sánh.</p>
         <div class="scroll"><table>
           <thead><tr><th>Mô hình</th><th>Dự báo</th><th>Thực đo</th><th>Sai số tuyệt đối</th></tr></thead>
           <tbody id="compareRows"></tbody>
+        </table></div>
+      </section>
+      <section class="panel">
+        <h2>Dự báo rồi mở đáp án</h2>
+        <p>Chọn một thời điểm lịch sử của trạm đang xem. Hệ thống giữ nguyên dự báo khi bạn tiến tới giờ mục tiêu.</p>
+        <div class="station-toolbar">
+          <label for="demoHours">Khoảng dự báo</label>
+          <select id="demoHours"><option value="3">3 giờ</option><option value="6">6 giờ</option></select>
+          <label for="demoCase">Giờ phát dự báo</label>
+          <select id="demoCase"></select>
+          <button id="lockDemoCase" type="button" disabled>Chốt dự báo</button>
+          <button id="revealDemoCase" type="button" disabled>Đến giờ mục tiêu và mở thực đo</button>
+        </div>
+        <p id="demoStatus" role="status"></p>
+        <div class="scroll"><table>
+          <thead><tr><th>Mô hình</th><th>Dự báo (µg/m³)</th><th>Thực đo (µg/m³)</th><th>Sai số tuyệt đối</th></tr></thead>
+          <tbody id="demoRows"></tbody>
         </table></div>
       </section>
       <section class="panel">
@@ -123,6 +159,39 @@
         <div class="scroll" id="metrics">Đang tải kết quả đánh giá…</div>
       </section>
       <section class="panel">
+        <h2>Đánh giá dự báo trực tiếp 3 và 6 giờ</h2>
+        <p>Ridge, Random Forest và mốc giữ nguyên PM2.5 được chấm trên cùng tập kiểm tra theo thời gian.</p>
+        <p id="directMetricsStatus" role="status"></p>
+        <div class="scroll"><table>
+          <thead><tr><th>Khoảng</th><th>Mô hình</th><th>Số mẫu</th><th>MAE (µg/m³)</th><th>RMSE (µg/m³)</th></tr></thead>
+          <tbody id="directMetricsRows"></tbody>
+        </table></div>
+      </section>
+      <section class="panel">
+        <h2>Đánh giá phát hiện vượt ngưỡng</h2>
+        <p>Đếm các cặp dự báo và thực đo đã ghép trong phiên replay hiện tại. Số mẫu có thể khác theo mô hình.</p>
+        <form id="thresholdEvaluationForm" class="station-toolbar">
+          <label for="evaluationStation">Trạm</label><select id="evaluationStation"></select>
+          <label for="evaluationThreshold">Ngưỡng PM2.5 (µg/m³)</label>
+          <input id="evaluationThreshold" type="number" min="0.1" max="1000" step="0.1" value="75" required>
+          <button type="submit">Tính kết quả</button>
+        </form>
+        <p id="thresholdEvaluationStatus" role="status"></p>
+        <div class="scroll"><table>
+          <thead><tr><th>Mô hình</th><th>Số cặp</th><th>Báo đúng</th><th>Báo nhầm</th><th>Bỏ sót</th><th>Đúng dưới ngưỡng</th></tr></thead>
+          <tbody id="thresholdEvaluationRows"></tbody>
+        </table></div>
+      </section>
+      <section class="panel">
+        <h2>Chất lượng dữ liệu theo trạm</h2>
+        <p>Cửa sổ dữ liệu replay đang giữ. Hai cột cuối dựa trên 25 giờ tính đến giờ nhận gần nhất của từng trạm.</p>
+        <p id="qualityStatus" role="status"></p>
+        <div class="scroll"><table>
+          <thead><tr><th>Trạm</th><th>Giờ gần nhất</th><th>Giờ trống</th><th>Giờ trùng</th><th>Thiếu PM2.5</th><th>Giờ đã nhận</th><th>PM2.5 hợp lệ</th></tr></thead>
+          <tbody id="qualityRows"></tbody>
+        </table></div>
+      </section>
+      <section class="panel">
         <h2>Trạng thái hệ thống</h2>
         <p>Trạm có dự báo: <b id="stationCount">—</b> · Mô hình: <b id="modelName">—</b></p>
         <div id="systemStatus">Đang kiểm tra…</div>
@@ -137,7 +206,7 @@
         <section class="panel">
           <h2>Các mô hình dự báo</h2>
           <p>Với mốc <strong>1 giờ</strong>, ứng dụng so sánh Random Forest, Voting Ensemble và Stacking Ensemble. Mô hình dùng các số đo gần đây, đặc trưng theo thời gian và dữ liệu khí tượng để dự báo.</p>
-          <p>Với mốc <strong>3 và 6 giờ</strong>, hai mô hình Ridge dự báo trực tiếp cho từng mốc. Mục đánh giá dùng MAE và RMSE để đọc độ lệch theo µg/m³, cùng R² khi có trong báo cáo mô hình.</p>
+          <p>Với mốc <strong>3 và 6 giờ</strong>, Ridge và Random Forest dự báo trực tiếp cho từng mốc. Mục đánh giá dùng MAE và RMSE để đọc độ lệch theo µg/m³, cùng R² khi có trong báo cáo mô hình.</p>
         </section>
         <section class="panel">
           <h2>Cách sử dụng</h2>

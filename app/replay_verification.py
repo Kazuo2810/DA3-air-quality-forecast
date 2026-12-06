@@ -33,13 +33,13 @@ class ReplayVerification:
             if session is None:
                 continue
             target = datetime.fromisoformat(row["forecast_time"])
-            key = (session, row["station"], target, row["model_version"])
+            key = (session, row["station"], target, row["model_version"], row["horizon_hours"])
             self._store(self.predictions, key, row.copy())
 
     def report(self, session, station, horizon, target_time=None, limit=48):
         rows = []
-        for (sid, name, target, _), row in reversed(self.predictions.items()):
-            if (sid != session or name != station or row["horizon_hours"] != horizon
+        for (sid, name, target, _, row_horizon), row in reversed(self.predictions.items()):
+            if (sid != session or name != station or row_horizon != horizon
                     or (target_time is not None and target != target_time)):
                 continue
             actual = self.actual.get((sid, name, target))
@@ -58,3 +58,24 @@ class ReplayVerification:
             {"model_version": key, "matched": len(values), "mae": sum(values) / len(values)}
             for key, values in mae.items()
         ]}
+
+    def threshold_report(self, session, station, horizon, threshold):
+        rows = self.report(session, station, horizon, limit=self.limit)["items"]
+        groups = {}
+        for row in rows:
+            if row["actual_pm25"] is None:
+                continue
+            version = row["model_version"]
+            counts = groups.setdefault(version, {
+                "model_version": version, "label": row.get("label", version),
+                "matched": 0, "hits": 0, "false_alarms": 0, "misses": 0, "correct_negatives": 0,
+            })
+            predicted = row["predicted_pm25"] > threshold
+            observed = row["actual_pm25"] > threshold
+            category = {
+                (True, True): "hits", (True, False): "false_alarms",
+                (False, True): "misses", (False, False): "correct_negatives",
+            }[predicted, observed]
+            counts["matched"] += 1
+            counts[category] += 1
+        return list(groups.values())

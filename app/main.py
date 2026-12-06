@@ -7,6 +7,7 @@ from time import perf_counter
 from contextlib import asynccontextmanager
 from collections import deque
 from datetime import datetime, timezone
+from functools import lru_cache
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -27,6 +28,8 @@ from .auth import router as auth_router, current_user
 from .database import Database
 from .users import UserStore
 from .telemetry import RequestMetrics
+from .station_diagnostics import station_diagnostics
+from .horizons import ARTIFACT, CASES_ARTIFACT
 
 
 MODEL_LABELS = {
@@ -65,7 +68,7 @@ def load_forecast_model(model_key=None):
 
     path = MODEL_PATH
     key = model_key or default_model_key()
-    if "MODEL_PATH" not in os.environ and not path.is_file() and key in MODEL_LABELS:
+    if "MODEL_PATH" not in os.environ and key in MODEL_LABELS and (model_key or not path.is_file()):
         path = ROOT / "artifacts" / "models" / f"{key}.joblib"
     local = ModelService(path, FEATURE_COLUMNS_PATH, METRICS_PATH)
     with path.open("rb") as artifact:
@@ -454,6 +457,28 @@ def source_snapshot(source, station=None):
     return snapshot
 
 
+async def load_direct_model(hours, method="ridge"):
+    if not os.getenv("DA3_MODEL_API_URLS", "").strip():
+        from .horizons import HorizonModel
+
+        return HorizonModel(hours) if method == "ridge" else local_horizon_forests()[hours]
+    if default_model_key() == "random_forest" and app.state.model is not None:
+        return RemoteHorizon(app.state.model, hours, method)
+    async with app.state.alternative_locks.setdefault("random_forest", asyncio.Lock()):
+        remote = app.state.alternative_models.get("random_forest")
+        if remote is None:
+            remote, _ = await asyncio.to_thread(load_forecast_model, "random_forest")
+            app.state.alternative_models["random_forest"] = remote
+    return RemoteHorizon(remote, hours, method)
+
+
+@lru_cache(maxsize=1)
+def local_horizon_forests():
+    from .horizons import load_horizon_forests
+
+    return load_horizon_forests()
+
+
 async def direct_forecast(hours):
     key = f"ridge-{hours}h"
     source = app.state.state
@@ -464,22 +489,10 @@ async def direct_forecast(hours):
         if cached and cached[0] == identity:
             return cached[1]
         snapshot = source_snapshot(source)
-        if os.getenv("DA3_MODEL_API_URLS", "").strip():
-            remote = app.state.model if default_model_key() == "random_forest" else None
-            if remote is None:
-                async with app.state.alternative_locks.setdefault("random_forest", asyncio.Lock()):
-                    remote = app.state.alternative_models.get("random_forest")
-                    if remote is None:
-                        try:
-                            remote, _ = await asyncio.to_thread(load_forecast_model, "random_forest")
-                        except RuntimeError as exc:
-                            raise HTTPException(503, "Model API dự báo xa đang khởi động.") from exc
-                        app.state.alternative_models["random_forest"] = remote
-            model = RemoteHorizon(remote, hours)
-        else:
-            from .horizons import HorizonModel
-
-            model = HorizonModel(hours)
+        try:
+            model = await load_direct_model(hours)
+        except RuntimeError as exc:
+            raise HTTPException(503, "Model API dự báo xa đang khởi động.") from exc
         await asyncio.to_thread(snapshot.predict, model, hours)
         if not snapshot.forecasts:
             raise HTTPException(503, "Chưa đủ dữ liệu cho dự báo xa.")
@@ -498,15 +511,21 @@ async def verification(station: str, hours: Literal["1", "3", "6"] = "1", target
 
 
 @app.get("/api/v1/comparison/{station}")
-async def comparison(station: str, user: dict = Depends(current_user)):
+async def comparison(station: str, user: dict = Depends(current_user),
+                     hours: Literal["1", "3", "6"] = "1"):
     source = app.state.state
     snapshot = source_snapshot(source, station)
     if len(snapshot.buffers.get(station, ())) < 25:
         raise HTTPException(503, "Chưa đủ dữ liệu cho trạm.")
-    keys = configured_model_keys() or [default_model_key()]
+    keys = (configured_model_keys() or list(MODEL_LABELS)) if hours == "1" else ["ridge", "random_forest"]
+    labels = MODEL_LABELS if hours == "1" else {"ridge": "Ridge trực tiếp", "random_forest": "Random Forest trực tiếp"}
 
     async def predict(key):
         result = source_snapshot(snapshot)
+        if hours != "1":
+            model = await load_direct_model(int(hours), key)
+            await asyncio.to_thread(result.predict, model, int(hours))
+            return result.forecasts.get(station)
         model = app.state.model if key == default_model_key() else None
         if model is None:
             async with app.state.alternative_locks.setdefault(key, asyncio.Lock()):
@@ -524,10 +543,62 @@ async def comparison(station: str, user: dict = Depends(current_user)):
         if not isinstance(row, dict):
             unavailable.append(key)
             continue
-        rows.append({**row, "label": MODEL_LABELS[key]})
+        rows.append({**row, "label": labels[key]})
     if rows:
         baseline = {**rows[0], "model_version": "persistence", "label": "Giữ nguyên PM2.5",
                     "predicted_pm25": rows[0]["observed_pm25"]}
         rows.append(baseline)
         source.verification.add(rows)
     return {"items": rows, "unavailable": unavailable}
+
+
+@app.get("/api/v1/stations/diagnostics")
+async def diagnostics(user: dict = Depends(current_user)):
+    source = app.state.state
+    buffers = {station: tuple(rows) for station, rows in source.buffers.items()}
+    return {"session": source.session_id, "stations": station_diagnostics(buffers)}
+
+
+@app.get("/api/v1/evaluation/threshold/{station}")
+async def threshold_evaluation(station: str, hours: Literal["1", "3", "6"] = "1",
+                               threshold: float = Query(75, gt=0, le=1000),
+                               user: dict = Depends(current_user)):
+    source = app.state.state
+    return {"session": source.session_id,
+            "items": source.verification.threshold_report(source.session_id, station, int(hours), threshold)}
+
+
+@lru_cache(maxsize=1)
+def demo_cases():
+    return json.loads(CASES_ARTIFACT.read_text(encoding="utf-8"))
+
+
+@app.get("/api/v1/demo/cases")
+def list_demo_cases(station: str, hours: Literal["3", "6"],
+                    user: dict = Depends(current_user)):
+    return [{"id": index, "observation_time": row["observation_time"]}
+            for index, row in enumerate(demo_cases())
+            if row["station"] == station and row["hours"] == int(hours)]
+
+
+@app.get("/api/v1/demo/cases/{case_id}")
+def demo_case(case_id: int, reveal: bool = False, user: dict = Depends(current_user)):
+    cases = demo_cases()
+    if not 0 <= case_id < len(cases):
+        raise HTTPException(404, "Không tìm thấy lượt dự báo.")
+    row = cases[case_id]
+    result = {key: row[key] for key in ("station", "hours", "observation_time", "forecast_time")}
+    result["predictions"] = [
+        {"label": label, "pm25": row[key]}
+        for label, key in (("Ridge", "ridge_pm25"), ("Random Forest", "forest_pm25"),
+                           ("Giữ nguyên PM2.5", "observed_pm25"))
+    ]
+    if reveal:
+        result["actual_pm25"] = row["actual_pm25"]
+    return result
+
+
+@app.get("/api/v1/evaluation/direct")
+def direct_evaluation(user: dict = Depends(current_user)):
+    data = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+    return {hours: entry["test"] for hours, entry in data["horizons"].items()}

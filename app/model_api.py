@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .model_release import release_paths
-from .horizons import HorizonModel, HORIZONS
+from .horizons import HorizonModel, HORIZONS, load_horizon_forests
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED_MODELS = {"random_forest", "voting", "stacking"}
@@ -57,6 +57,7 @@ async def lifespan(app: FastAPI):
         app.state.metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.is_file() else {}
         with model_path.open("rb") as artifact:
             digest = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
+    app.state.horizon_forests = load_horizon_forests() if MODEL_KEY == "random_forest" else {}
     app.state.horizons = {hours: HorizonModel(hours) for hours in HORIZONS} if MODEL_KEY == "random_forest" else {}
     app.state.model_key = MODEL_KEY
     app.state.model_version = f"{MODEL_VERSION}-{MODEL_KEY}-{digest}"
@@ -156,8 +157,10 @@ def evaluation():
 
 
 @app.post("/predict/horizons/{hours}", dependencies=[Depends(require_service_auth)])
-def predict_horizon(hours: Literal["3", "6"], payload: BatchPayload):
-    model = getattr(app.state, "horizons", {}).get(int(hours))
+def predict_horizon(hours: Literal["3", "6"], payload: BatchPayload,
+                    method: Literal["ridge", "random_forest"] = "ridge"):
+    models = "horizon_forests" if method == "random_forest" else "horizons"
+    model = getattr(app.state, models, {}).get(int(hours))
     if model is None:
         raise HTTPException(404, "This Model API does not serve direct horizons.")
     try:

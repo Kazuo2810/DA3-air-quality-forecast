@@ -1,0 +1,1442 @@
+[
+  {
+    "station": "Aotizhongxin",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 7.0,
+    "actual_pm25": 3.0,
+    "ridge_pm25": 13.24134664331801,
+    "forest_pm25": 14.382329640068276
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 3,
+    "observation_time": "2016-10-07T17:00:00",
+    "forecast_time": "2016-10-07T20:00:00",
+    "observed_pm25": 47.0,
+    "actual_pm25": 55.0,
+    "ridge_pm25": 63.72229876347831,
+    "forest_pm25": 54.93103379119759
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 3,
+    "observation_time": "2016-11-12T20:00:00",
+    "forecast_time": "2016-11-12T23:00:00",
+    "observed_pm25": 101.0,
+    "actual_pm25": 49.0,
+    "ridge_pm25": 105.38045572299421,
+    "forest_pm25": 109.36437904063142
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 3,
+    "observation_time": "2016-12-18T15:00:00",
+    "forecast_time": "2016-12-18T18:00:00",
+    "observed_pm25": 201.0,
+    "actual_pm25": 223.0,
+    "ridge_pm25": 208.8881144869626,
+    "forest_pm25": 213.0528733415833
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 3,
+    "observation_time": "2017-01-23T10:00:00",
+    "forecast_time": "2017-01-23T13:00:00",
+    "observed_pm25": 17.0,
+    "actual_pm25": 19.0,
+    "ridge_pm25": 32.19379191315411,
+    "forest_pm25": 19.44163058790019
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 13.0,
+    "actual_pm25": 19.0,
+    "ridge_pm25": 30.157827100524308,
+    "forest_pm25": 19.163649793248744
+  },
+  {
+    "station": "Changping",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 10.0,
+    "actual_pm25": 9.0,
+    "ridge_pm25": 17.50757293289108,
+    "forest_pm25": 12.890285534258519
+  },
+  {
+    "station": "Changping",
+    "hours": 3,
+    "observation_time": "2016-10-07T17:00:00",
+    "forecast_time": "2016-10-07T20:00:00",
+    "observed_pm25": 30.0,
+    "actual_pm25": 39.0,
+    "ridge_pm25": 49.75853175892536,
+    "forest_pm25": 39.13030545468195
+  },
+  {
+    "station": "Changping",
+    "hours": 3,
+    "observation_time": "2016-11-12T18:00:00",
+    "forecast_time": "2016-11-12T21:00:00",
+    "observed_pm25": 98.0,
+    "actual_pm25": 93.0,
+    "ridge_pm25": 113.437757747473,
+    "forest_pm25": 98.01056652589723
+  },
+  {
+    "station": "Changping",
+    "hours": 3,
+    "observation_time": "2016-12-18T13:00:00",
+    "forecast_time": "2016-12-18T16:00:00",
+    "observed_pm25": 237.0,
+    "actual_pm25": 212.0,
+    "ridge_pm25": 227.1900900746196,
+    "forest_pm25": 242.33118153076646
+  },
+  {
+    "station": "Changping",
+    "hours": 3,
+    "observation_time": "2017-01-23T11:00:00",
+    "forecast_time": "2017-01-23T14:00:00",
+    "observed_pm25": 81.0,
+    "actual_pm25": 34.0,
+    "ridge_pm25": 94.5310940421764,
+    "forest_pm25": 85.28141606797934
+  },
+  {
+    "station": "Changping",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 20.0,
+    "ridge_pm25": 16.288941293030675,
+    "forest_pm25": 18.50989180698624
+  },
+  {
+    "station": "Dingling",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 8.0,
+    "actual_pm25": 18.0,
+    "ridge_pm25": 9.540174032704954,
+    "forest_pm25": 12.475134477879735
+  },
+  {
+    "station": "Dingling",
+    "hours": 3,
+    "observation_time": "2016-10-07T20:00:00",
+    "forecast_time": "2016-10-07T23:00:00",
+    "observed_pm25": 23.0,
+    "actual_pm25": 9.0,
+    "ridge_pm25": 39.43211788437361,
+    "forest_pm25": 32.94220903459781
+  },
+  {
+    "station": "Dingling",
+    "hours": 3,
+    "observation_time": "2016-11-16T15:00:00",
+    "forecast_time": "2016-11-16T18:00:00",
+    "observed_pm25": 108.0,
+    "actual_pm25": 111.0,
+    "ridge_pm25": 120.3607753951838,
+    "forest_pm25": 108.8602513066172
+  },
+  {
+    "station": "Dingling",
+    "hours": 3,
+    "observation_time": "2016-12-21T05:00:00",
+    "forecast_time": "2016-12-21T08:00:00",
+    "observed_pm25": 373.0,
+    "actual_pm25": 353.0,
+    "ridge_pm25": 340.4805593952719,
+    "forest_pm25": 325.0783431638883
+  },
+  {
+    "station": "Dingling",
+    "hours": 3,
+    "observation_time": "2017-01-25T00:00:00",
+    "forecast_time": "2017-01-25T03:00:00",
+    "observed_pm25": 151.0,
+    "actual_pm25": 141.0,
+    "ridge_pm25": 139.5813686693795,
+    "forest_pm25": 148.23163385723248
+  },
+  {
+    "station": "Dingling",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 13.0,
+    "actual_pm25": 13.0,
+    "ridge_pm25": 18.36772965134481,
+    "forest_pm25": 18.50989180698624
+  },
+  {
+    "station": "Dongsi",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 16.0,
+    "actual_pm25": 8.0,
+    "ridge_pm25": 20.22592833589338,
+    "forest_pm25": 21.022493515004548
+  },
+  {
+    "station": "Dongsi",
+    "hours": 3,
+    "observation_time": "2016-10-08T09:00:00",
+    "forecast_time": "2016-10-08T12:00:00",
+    "observed_pm25": 4.0,
+    "actual_pm25": 17.0,
+    "ridge_pm25": 0.0,
+    "forest_pm25": 11.305353180743046
+  },
+  {
+    "station": "Dongsi",
+    "hours": 3,
+    "observation_time": "2016-11-13T15:00:00",
+    "forecast_time": "2016-11-13T18:00:00",
+    "observed_pm25": 132.0,
+    "actual_pm25": 149.0,
+    "ridge_pm25": 136.58135561212515,
+    "forest_pm25": 135.6204530001489
+  },
+  {
+    "station": "Dongsi",
+    "hours": 3,
+    "observation_time": "2016-12-19T01:00:00",
+    "forecast_time": "2016-12-19T04:00:00",
+    "observed_pm25": 278.0,
+    "actual_pm25": 329.0,
+    "ridge_pm25": 245.63110466389082,
+    "forest_pm25": 240.09910862794834
+  },
+  {
+    "station": "Dongsi",
+    "hours": 3,
+    "observation_time": "2017-01-23T08:00:00",
+    "forecast_time": "2017-01-23T11:00:00",
+    "observed_pm25": 21.0,
+    "actual_pm25": 20.0,
+    "ridge_pm25": 34.574232454608186,
+    "forest_pm25": 25.723099793348656
+  },
+  {
+    "station": "Dongsi",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 18.0,
+    "actual_pm25": 30.0,
+    "ridge_pm25": 34.22501090267766,
+    "forest_pm25": 31.89959629966803
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 6.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 10.631250656855187,
+    "forest_pm25": 11.742325860375772
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 3,
+    "observation_time": "2016-10-07T09:00:00",
+    "forecast_time": "2016-10-07T12:00:00",
+    "observed_pm25": 39.0,
+    "actual_pm25": 42.0,
+    "ridge_pm25": 42.302446303136676,
+    "forest_pm25": 42.82052483950432
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 3,
+    "observation_time": "2016-11-12T05:00:00",
+    "forecast_time": "2016-11-12T08:00:00",
+    "observed_pm25": 67.0,
+    "actual_pm25": 61.0,
+    "ridge_pm25": 71.0897362425004,
+    "forest_pm25": 71.98377906199516
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 3,
+    "observation_time": "2016-12-17T20:00:00",
+    "forecast_time": "2016-12-17T23:00:00",
+    "observed_pm25": 365.0,
+    "actual_pm25": 345.0,
+    "ridge_pm25": 331.7004754579278,
+    "forest_pm25": 362.4082415731052
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 3,
+    "observation_time": "2017-01-23T03:00:00",
+    "forecast_time": "2017-01-23T06:00:00",
+    "observed_pm25": 16.0,
+    "actual_pm25": 8.0,
+    "ridge_pm25": 23.401292614051307,
+    "forest_pm25": 21.022493515004548
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 20.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 38.46724559563692,
+    "forest_pm25": 32.6147964556889
+  },
+  {
+    "station": "Gucheng",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 9.0,
+    "actual_pm25": 4.0,
+    "ridge_pm25": 13.669357980843941,
+    "forest_pm25": 11.742325860375772
+  },
+  {
+    "station": "Gucheng",
+    "hours": 3,
+    "observation_time": "2016-10-08T13:00:00",
+    "forecast_time": "2016-10-08T16:00:00",
+    "observed_pm25": 11.0,
+    "actual_pm25": 12.0,
+    "ridge_pm25": 23.054149937417193,
+    "forest_pm25": 13.200052487165278
+  },
+  {
+    "station": "Gucheng",
+    "hours": 3,
+    "observation_time": "2016-11-13T04:00:00",
+    "forecast_time": "2016-11-13T07:00:00",
+    "observed_pm25": 47.0,
+    "actual_pm25": 57.0,
+    "ridge_pm25": 50.91034748074348,
+    "forest_pm25": 49.756292355763094
+  },
+  {
+    "station": "Gucheng",
+    "hours": 3,
+    "observation_time": "2016-12-19T00:00:00",
+    "forecast_time": "2016-12-19T03:00:00",
+    "observed_pm25": 225.0,
+    "actual_pm25": 181.0,
+    "ridge_pm25": 204.1548996810409,
+    "forest_pm25": 195.71006462216008
+  },
+  {
+    "station": "Gucheng",
+    "hours": 3,
+    "observation_time": "2017-01-23T14:00:00",
+    "forecast_time": "2017-01-23T17:00:00",
+    "observed_pm25": 28.0,
+    "actual_pm25": 46.0,
+    "ridge_pm25": 48.64138119115925,
+    "forest_pm25": 31.51214463674914
+  },
+  {
+    "station": "Gucheng",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 27.0,
+    "actual_pm25": 12.0,
+    "ridge_pm25": 40.193266856736656,
+    "forest_pm25": 40.989462012811394
+  },
+  {
+    "station": "Huairou",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 3.0,
+    "actual_pm25": 3.0,
+    "ridge_pm25": 13.52226525050844,
+    "forest_pm25": 11.742325860375772
+  },
+  {
+    "station": "Huairou",
+    "hours": 3,
+    "observation_time": "2016-10-08T09:00:00",
+    "forecast_time": "2016-10-08T12:00:00",
+    "observed_pm25": 5.0,
+    "actual_pm25": 10.0,
+    "ridge_pm25": 13.93948129082483,
+    "forest_pm25": 11.742325860375772
+  },
+  {
+    "station": "Huairou",
+    "hours": 3,
+    "observation_time": "2016-11-13T05:00:00",
+    "forecast_time": "2016-11-13T08:00:00",
+    "observed_pm25": 54.0,
+    "actual_pm25": 52.0,
+    "ridge_pm25": 48.151851173838956,
+    "forest_pm25": 60.35738621088038
+  },
+  {
+    "station": "Huairou",
+    "hours": 3,
+    "observation_time": "2016-12-18T21:00:00",
+    "forecast_time": "2016-12-19T00:00:00",
+    "observed_pm25": 147.0,
+    "actual_pm25": 123.0,
+    "ridge_pm25": 137.75132306584143,
+    "forest_pm25": 123.97463326044239
+  },
+  {
+    "station": "Huairou",
+    "hours": 3,
+    "observation_time": "2017-01-23T13:00:00",
+    "forecast_time": "2017-01-23T16:00:00",
+    "observed_pm25": 11.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 24.59046522717334,
+    "forest_pm25": 12.937616960826821
+  },
+  {
+    "station": "Huairou",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 21.0,
+    "actual_pm25": 11.0,
+    "ridge_pm25": 34.49840349764801,
+    "forest_pm25": 36.07042212933379
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 10.0,
+    "ridge_pm25": 17.016860497254186,
+    "forest_pm25": 13.200052487165278
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 3,
+    "observation_time": "2016-10-07T11:00:00",
+    "forecast_time": "2016-10-07T14:00:00",
+    "observed_pm25": 45.0,
+    "actual_pm25": 41.0,
+    "ridge_pm25": 57.96438266913873,
+    "forest_pm25": 49.26389603807443
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 3,
+    "observation_time": "2016-11-12T04:00:00",
+    "forecast_time": "2016-11-12T07:00:00",
+    "observed_pm25": 74.0,
+    "actual_pm25": 48.0,
+    "ridge_pm25": 79.40391410195551,
+    "forest_pm25": 80.676771614815
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 3,
+    "observation_time": "2016-12-17T23:00:00",
+    "forecast_time": "2016-12-18T02:00:00",
+    "observed_pm25": 363.0,
+    "actual_pm25": 367.0,
+    "ridge_pm25": 319.47537260264306,
+    "forest_pm25": 319.6254850117594
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 3,
+    "observation_time": "2017-01-23T08:00:00",
+    "forecast_time": "2017-01-23T11:00:00",
+    "observed_pm25": 16.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 30.838316911580186,
+    "forest_pm25": 21.022493515004548
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 18.0,
+    "actual_pm25": 10.0,
+    "ridge_pm25": 34.51502279118235,
+    "forest_pm25": 31.89959629966803
+  },
+  {
+    "station": "Shunyi",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 9.0,
+    "actual_pm25": 3.0,
+    "ridge_pm25": 2.873385932905606,
+    "forest_pm25": 11.305353180743046
+  },
+  {
+    "station": "Shunyi",
+    "hours": 3,
+    "observation_time": "2016-10-09T15:00:00",
+    "forecast_time": "2016-10-09T18:00:00",
+    "observed_pm25": 55.0,
+    "actual_pm25": 17.0,
+    "ridge_pm25": 60.539095460931925,
+    "forest_pm25": 57.32217534191337
+  },
+  {
+    "station": "Shunyi",
+    "hours": 3,
+    "observation_time": "2016-11-14T23:00:00",
+    "forecast_time": "2016-11-15T02:00:00",
+    "observed_pm25": 8.0,
+    "actual_pm25": 6.0,
+    "ridge_pm25": 12.775354187958044,
+    "forest_pm25": 11.742325860375772
+  },
+  {
+    "station": "Shunyi",
+    "hours": 3,
+    "observation_time": "2016-12-20T00:00:00",
+    "forecast_time": "2016-12-20T03:00:00",
+    "observed_pm25": 268.0,
+    "actual_pm25": 267.0,
+    "ridge_pm25": 209.95937841241442,
+    "forest_pm25": 236.9117466308265
+  },
+  {
+    "station": "Shunyi",
+    "hours": 3,
+    "observation_time": "2017-01-24T03:00:00",
+    "forecast_time": "2017-01-24T06:00:00",
+    "observed_pm25": 70.0,
+    "actual_pm25": 30.0,
+    "ridge_pm25": 64.91639309601975,
+    "forest_pm25": 68.11678791750772
+  },
+  {
+    "station": "Shunyi",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 47.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 60.14675828287037,
+    "forest_pm25": 55.6447036076695
+  },
+  {
+    "station": "Tiantan",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 17.0,
+    "actual_pm25": 26.0,
+    "ridge_pm25": 22.94949380063217,
+    "forest_pm25": 21.022493515004548
+  },
+  {
+    "station": "Tiantan",
+    "hours": 3,
+    "observation_time": "2016-10-07T20:00:00",
+    "forecast_time": "2016-10-07T23:00:00",
+    "observed_pm25": 54.0,
+    "actual_pm25": 11.0,
+    "ridge_pm25": 67.81214117905208,
+    "forest_pm25": 64.04695556927318
+  },
+  {
+    "station": "Tiantan",
+    "hours": 3,
+    "observation_time": "2016-11-12T19:00:00",
+    "forecast_time": "2016-11-12T22:00:00",
+    "observed_pm25": 96.0,
+    "actual_pm25": 68.0,
+    "ridge_pm25": 95.45153677867765,
+    "forest_pm25": 97.68259657781057
+  },
+  {
+    "station": "Tiantan",
+    "hours": 3,
+    "observation_time": "2016-12-18T14:00:00",
+    "forecast_time": "2016-12-18T17:00:00",
+    "observed_pm25": 212.0,
+    "actual_pm25": 236.0,
+    "ridge_pm25": 218.0024137376177,
+    "forest_pm25": 215.18894329328285
+  },
+  {
+    "station": "Tiantan",
+    "hours": 3,
+    "observation_time": "2017-01-23T10:00:00",
+    "forecast_time": "2017-01-23T13:00:00",
+    "observed_pm25": 15.0,
+    "actual_pm25": 24.0,
+    "ridge_pm25": 31.135897553563396,
+    "forest_pm25": 18.00981203820036
+  },
+  {
+    "station": "Tiantan",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 11.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 26.324484033607902,
+    "forest_pm25": 19.163649793248744
+  },
+  {
+    "station": "Wanliu",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 10.0,
+    "actual_pm25": 6.0,
+    "ridge_pm25": 27.911205878012375,
+    "forest_pm25": 12.890285534258519
+  },
+  {
+    "station": "Wanliu",
+    "hours": 3,
+    "observation_time": "2016-10-07T14:00:00",
+    "forecast_time": "2016-10-07T17:00:00",
+    "observed_pm25": 43.0,
+    "actual_pm25": 41.0,
+    "ridge_pm25": 64.51374132805103,
+    "forest_pm25": 48.63558872425048
+  },
+  {
+    "station": "Wanliu",
+    "hours": 3,
+    "observation_time": "2016-11-12T14:00:00",
+    "forecast_time": "2016-11-12T17:00:00",
+    "observed_pm25": 87.0,
+    "actual_pm25": 81.0,
+    "ridge_pm25": 98.3373927329709,
+    "forest_pm25": 91.02661473214488
+  },
+  {
+    "station": "Wanliu",
+    "hours": 3,
+    "observation_time": "2016-12-18T09:00:00",
+    "forecast_time": "2016-12-18T12:00:00",
+    "observed_pm25": 207.0,
+    "actual_pm25": 230.0,
+    "ridge_pm25": 210.91810482204215,
+    "forest_pm25": 214.40473347678173
+  },
+  {
+    "station": "Wanliu",
+    "hours": 3,
+    "observation_time": "2017-01-23T12:00:00",
+    "forecast_time": "2017-01-23T15:00:00",
+    "observed_pm25": 21.0,
+    "actual_pm25": 33.0,
+    "ridge_pm25": 38.07698017444984,
+    "forest_pm25": 24.7001225053379
+  },
+  {
+    "station": "Wanliu",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 15.0,
+    "actual_pm25": 7.0,
+    "ridge_pm25": 33.38830811098181,
+    "forest_pm25": 31.665377578577807
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 3,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T03:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 8.0,
+    "ridge_pm25": 15.528113310779787,
+    "forest_pm25": 13.200052487165278
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 3,
+    "observation_time": "2016-10-07T19:00:00",
+    "forecast_time": "2016-10-07T22:00:00",
+    "observed_pm25": 44.0,
+    "actual_pm25": 30.0,
+    "ridge_pm25": 60.60668444202973,
+    "forest_pm25": 53.84952397380571
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 3,
+    "observation_time": "2016-11-12T15:00:00",
+    "forecast_time": "2016-11-12T18:00:00",
+    "observed_pm25": 81.0,
+    "actual_pm25": 97.0,
+    "ridge_pm25": 86.52839063540755,
+    "forest_pm25": 81.7579553519196
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 3,
+    "observation_time": "2016-12-18T09:00:00",
+    "forecast_time": "2016-12-18T12:00:00",
+    "observed_pm25": 198.0,
+    "actual_pm25": 211.0,
+    "ridge_pm25": 194.48155440367424,
+    "forest_pm25": 208.78639672593764
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 3,
+    "observation_time": "2017-01-23T01:00:00",
+    "forecast_time": "2017-01-23T04:00:00",
+    "observed_pm25": 24.0,
+    "actual_pm25": 12.0,
+    "ridge_pm25": 30.75414970812104,
+    "forest_pm25": 29.07558454676516
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 3,
+    "observation_time": "2017-02-28T20:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 13.0,
+    "actual_pm25": 13.0,
+    "ridge_pm25": 29.729033252723603,
+    "forest_pm25": 19.163649793248744
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 7.0,
+    "actual_pm25": 3.0,
+    "ridge_pm25": 15.186876983384252,
+    "forest_pm25": 16.14628761317726
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 6,
+    "observation_time": "2016-10-07T17:00:00",
+    "forecast_time": "2016-10-07T23:00:00",
+    "observed_pm25": 47.0,
+    "actual_pm25": 7.0,
+    "ridge_pm25": 72.74755304827576,
+    "forest_pm25": 61.369177918680926
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 6,
+    "observation_time": "2016-11-12T19:00:00",
+    "forecast_time": "2016-11-13T01:00:00",
+    "observed_pm25": 108.0,
+    "actual_pm25": 45.0,
+    "ridge_pm25": 105.51184353855241,
+    "forest_pm25": 108.1776627024485
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 6,
+    "observation_time": "2016-12-18T14:00:00",
+    "forecast_time": "2016-12-18T20:00:00",
+    "observed_pm25": 204.0,
+    "actual_pm25": 241.0,
+    "ridge_pm25": 204.74508184751548,
+    "forest_pm25": 209.4637388897331
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 6,
+    "observation_time": "2017-01-23T08:00:00",
+    "forecast_time": "2017-01-23T14:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 21.0,
+    "ridge_pm25": 40.66296580767798,
+    "forest_pm25": 18.75526471221885
+  },
+  {
+    "station": "Aotizhongxin",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 19.0,
+    "ridge_pm25": 26.20797385370458,
+    "forest_pm25": 26.56219731575735
+  },
+  {
+    "station": "Changping",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 10.0,
+    "actual_pm25": 7.0,
+    "ridge_pm25": 18.88029755493661,
+    "forest_pm25": 16.14628761317726
+  },
+  {
+    "station": "Changping",
+    "hours": 6,
+    "observation_time": "2016-10-07T17:00:00",
+    "forecast_time": "2016-10-07T23:00:00",
+    "observed_pm25": 30.0,
+    "actual_pm25": 29.0,
+    "ridge_pm25": 60.245362625999704,
+    "forest_pm25": 44.904990486286614
+  },
+  {
+    "station": "Changping",
+    "hours": 6,
+    "observation_time": "2016-11-12T17:00:00",
+    "forecast_time": "2016-11-12T23:00:00",
+    "observed_pm25": 87.0,
+    "actual_pm25": 74.0,
+    "ridge_pm25": 106.4392720209438,
+    "forest_pm25": 94.02062176142563
+  },
+  {
+    "station": "Changping",
+    "hours": 6,
+    "observation_time": "2016-12-18T12:00:00",
+    "forecast_time": "2016-12-18T18:00:00",
+    "observed_pm25": 235.0,
+    "actual_pm25": 250.0,
+    "ridge_pm25": 205.4681221253791,
+    "forest_pm25": 235.94881957613924
+  },
+  {
+    "station": "Changping",
+    "hours": 6,
+    "observation_time": "2017-01-23T09:00:00",
+    "forecast_time": "2017-01-23T15:00:00",
+    "observed_pm25": 29.0,
+    "actual_pm25": 23.0,
+    "ridge_pm25": 59.640296249315455,
+    "forest_pm25": 38.345380331714686
+  },
+  {
+    "station": "Changping",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 18.0,
+    "actual_pm25": 20.0,
+    "ridge_pm25": 24.2687208699371,
+    "forest_pm25": 26.334796155547433
+  },
+  {
+    "station": "Dingling",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 8.0,
+    "actual_pm25": 4.0,
+    "ridge_pm25": 11.331225849587838,
+    "forest_pm25": 16.14628761317726
+  },
+  {
+    "station": "Dingling",
+    "hours": 6,
+    "observation_time": "2016-10-07T20:00:00",
+    "forecast_time": "2016-10-08T02:00:00",
+    "observed_pm25": 23.0,
+    "actual_pm25": 4.0,
+    "ridge_pm25": 46.579168489652226,
+    "forest_pm25": 30.204016500854596
+  },
+  {
+    "station": "Dingling",
+    "hours": 6,
+    "observation_time": "2016-11-16T14:00:00",
+    "forecast_time": "2016-11-16T20:00:00",
+    "observed_pm25": 97.0,
+    "actual_pm25": 118.0,
+    "ridge_pm25": 109.78389302114684,
+    "forest_pm25": 102.21996465592669
+  },
+  {
+    "station": "Dingling",
+    "hours": 6,
+    "observation_time": "2016-12-21T03:00:00",
+    "forecast_time": "2016-12-21T09:00:00",
+    "observed_pm25": 389.0,
+    "actual_pm25": 366.0,
+    "ridge_pm25": 316.49021159652625,
+    "forest_pm25": 243.35074048925233
+  },
+  {
+    "station": "Dingling",
+    "hours": 6,
+    "observation_time": "2017-01-24T21:00:00",
+    "forecast_time": "2017-01-25T03:00:00",
+    "observed_pm25": 103.0,
+    "actual_pm25": 141.0,
+    "ridge_pm25": 112.71291351278073,
+    "forest_pm25": 97.4280163949003
+  },
+  {
+    "station": "Dingling",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 15.0,
+    "actual_pm25": 13.0,
+    "ridge_pm25": 19.428131002468817,
+    "forest_pm25": 26.334796155547433
+  },
+  {
+    "station": "Dongsi",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 16.0,
+    "actual_pm25": 3.0,
+    "ridge_pm25": 20.71932656880208,
+    "forest_pm25": 21.472733195970296
+  },
+  {
+    "station": "Dongsi",
+    "hours": 6,
+    "observation_time": "2016-10-08T08:00:00",
+    "forecast_time": "2016-10-08T14:00:00",
+    "observed_pm25": 9.0,
+    "actual_pm25": 12.0,
+    "ridge_pm25": 16.996203503295234,
+    "forest_pm25": 14.448350598321568
+  },
+  {
+    "station": "Dongsi",
+    "hours": 6,
+    "observation_time": "2016-11-13T13:00:00",
+    "forecast_time": "2016-11-13T19:00:00",
+    "observed_pm25": 106.0,
+    "actual_pm25": 156.0,
+    "ridge_pm25": 118.22849469803631,
+    "forest_pm25": 109.4678900433694
+  },
+  {
+    "station": "Dongsi",
+    "hours": 6,
+    "observation_time": "2016-12-18T23:00:00",
+    "forecast_time": "2016-12-19T05:00:00",
+    "observed_pm25": 264.0,
+    "actual_pm25": 286.0,
+    "ridge_pm25": 220.787860270441,
+    "forest_pm25": 204.59361753288803
+  },
+  {
+    "station": "Dongsi",
+    "hours": 6,
+    "observation_time": "2017-01-23T05:00:00",
+    "forecast_time": "2017-01-23T11:00:00",
+    "observed_pm25": 23.0,
+    "actual_pm25": 20.0,
+    "ridge_pm25": 37.666730965585,
+    "forest_pm25": 34.53747260626408
+  },
+  {
+    "station": "Dongsi",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 30.0,
+    "ridge_pm25": 23.153147609286115,
+    "forest_pm25": 26.56219731575735
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 6.0,
+    "actual_pm25": 8.0,
+    "ridge_pm25": 12.435246173909505,
+    "forest_pm25": 16.14628761317726
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 6,
+    "observation_time": "2016-10-07T09:00:00",
+    "forecast_time": "2016-10-07T15:00:00",
+    "observed_pm25": 39.0,
+    "actual_pm25": 44.0,
+    "ridge_pm25": 48.933201809664624,
+    "forest_pm25": 49.29063154394754
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 6,
+    "observation_time": "2016-11-12T04:00:00",
+    "forecast_time": "2016-11-12T10:00:00",
+    "observed_pm25": 78.0,
+    "actual_pm25": 40.0,
+    "ridge_pm25": 76.58323481439906,
+    "forest_pm25": 95.30322184053108
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 6,
+    "observation_time": "2016-12-17T18:00:00",
+    "forecast_time": "2016-12-18T00:00:00",
+    "observed_pm25": 306.0,
+    "actual_pm25": 306.0,
+    "ridge_pm25": 263.53832253870473,
+    "forest_pm25": 310.040450427844
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 6,
+    "observation_time": "2017-01-23T00:00:00",
+    "forecast_time": "2017-01-23T06:00:00",
+    "observed_pm25": 21.0,
+    "actual_pm25": 8.0,
+    "ridge_pm25": 34.818643536810555,
+    "forest_pm25": 28.143825034727428
+  },
+  {
+    "station": "Guanyuan",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 11.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 29.960065289114084,
+    "forest_pm25": 20.377739817955057
+  },
+  {
+    "station": "Gucheng",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 9.0,
+    "actual_pm25": 6.0,
+    "ridge_pm25": 15.471671258960356,
+    "forest_pm25": 16.14628761317726
+  },
+  {
+    "station": "Gucheng",
+    "hours": 6,
+    "observation_time": "2016-10-08T12:00:00",
+    "forecast_time": "2016-10-08T18:00:00",
+    "observed_pm25": 4.0,
+    "actual_pm25": 10.0,
+    "ridge_pm25": 20.306400424385927,
+    "forest_pm25": 14.232813141084385
+  },
+  {
+    "station": "Gucheng",
+    "hours": 6,
+    "observation_time": "2016-11-13T03:00:00",
+    "forecast_time": "2016-11-13T09:00:00",
+    "observed_pm25": 51.0,
+    "actual_pm25": 69.0,
+    "ridge_pm25": 55.08071871235414,
+    "forest_pm25": 45.19065341715345
+  },
+  {
+    "station": "Gucheng",
+    "hours": 6,
+    "observation_time": "2016-12-18T22:00:00",
+    "forecast_time": "2016-12-19T04:00:00",
+    "observed_pm25": 279.0,
+    "actual_pm25": 140.0,
+    "ridge_pm25": 223.80137468989565,
+    "forest_pm25": 205.88895967678675
+  },
+  {
+    "station": "Gucheng",
+    "hours": 6,
+    "observation_time": "2017-01-23T12:00:00",
+    "forecast_time": "2017-01-23T18:00:00",
+    "observed_pm25": 26.0,
+    "actual_pm25": 45.0,
+    "ridge_pm25": 65.05400037529674,
+    "forest_pm25": 35.009936625566624
+  },
+  {
+    "station": "Gucheng",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 12.0,
+    "ridge_pm25": 19.452681649418167,
+    "forest_pm25": 22.239346517357976
+  },
+  {
+    "station": "Huairou",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 3.0,
+    "actual_pm25": 4.0,
+    "ridge_pm25": 16.331966367046505,
+    "forest_pm25": 16.14628761317726
+  },
+  {
+    "station": "Huairou",
+    "hours": 6,
+    "observation_time": "2016-10-08T08:00:00",
+    "forecast_time": "2016-10-08T14:00:00",
+    "observed_pm25": 8.0,
+    "actual_pm25": 12.0,
+    "ridge_pm25": 24.78441318103404,
+    "forest_pm25": 16.515796273335468
+  },
+  {
+    "station": "Huairou",
+    "hours": 6,
+    "observation_time": "2016-11-13T04:00:00",
+    "forecast_time": "2016-11-13T10:00:00",
+    "observed_pm25": 52.0,
+    "actual_pm25": 55.0,
+    "ridge_pm25": 47.73633600958224,
+    "forest_pm25": 61.93781279572105
+  },
+  {
+    "station": "Huairou",
+    "hours": 6,
+    "observation_time": "2016-12-18T19:00:00",
+    "forecast_time": "2016-12-19T01:00:00",
+    "observed_pm25": 167.0,
+    "actual_pm25": 118.0,
+    "ridge_pm25": 159.7970756219489,
+    "forest_pm25": 162.63428588361225
+  },
+  {
+    "station": "Huairou",
+    "hours": 6,
+    "observation_time": "2017-01-23T11:00:00",
+    "forecast_time": "2017-01-23T17:00:00",
+    "observed_pm25": 14.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 45.10754308991938,
+    "forest_pm25": 24.182757696149693
+  },
+  {
+    "station": "Huairou",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 9.0,
+    "actual_pm25": 11.0,
+    "ridge_pm25": 33.562228126722985,
+    "forest_pm25": 21.974130969178773
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 6.0,
+    "ridge_pm25": 17.705076371577988,
+    "forest_pm25": 17.3722455404715
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 6,
+    "observation_time": "2016-10-07T10:00:00",
+    "forecast_time": "2016-10-07T16:00:00",
+    "observed_pm25": 41.0,
+    "actual_pm25": 53.0,
+    "ridge_pm25": 53.44510412292857,
+    "forest_pm25": 46.78627278038291
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 6,
+    "observation_time": "2016-11-12T03:00:00",
+    "forecast_time": "2016-11-12T09:00:00",
+    "observed_pm25": 78.0,
+    "actual_pm25": 50.0,
+    "ridge_pm25": 89.35737332636127,
+    "forest_pm25": 95.30322184053108
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 6,
+    "observation_time": "2016-12-17T21:00:00",
+    "forecast_time": "2016-12-18T03:00:00",
+    "observed_pm25": 380.0,
+    "actual_pm25": 362.0,
+    "ridge_pm25": 293.87514188265874,
+    "forest_pm25": 258.64009593574633
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 6,
+    "observation_time": "2017-01-23T06:00:00",
+    "forecast_time": "2017-01-23T12:00:00",
+    "observed_pm25": 18.0,
+    "actual_pm25": 18.0,
+    "ridge_pm25": 41.96878363919416,
+    "forest_pm25": 26.16901500123531
+  },
+  {
+    "station": "Nongzhanguan",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 10.0,
+    "ridge_pm25": 29.75548764142612,
+    "forest_pm25": 26.56219731575735
+  },
+  {
+    "station": "Shunyi",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 9.0,
+    "actual_pm25": 5.0,
+    "ridge_pm25": 1.1048355776355123,
+    "forest_pm25": 12.842531388132038
+  },
+  {
+    "station": "Shunyi",
+    "hours": 6,
+    "observation_time": "2016-10-09T14:00:00",
+    "forecast_time": "2016-10-09T20:00:00",
+    "observed_pm25": 16.0,
+    "actual_pm25": 31.0,
+    "ridge_pm25": 52.08932730415952,
+    "forest_pm25": 38.173043799587724
+  },
+  {
+    "station": "Shunyi",
+    "hours": 6,
+    "observation_time": "2016-11-14T22:00:00",
+    "forecast_time": "2016-11-15T04:00:00",
+    "observed_pm25": 6.0,
+    "actual_pm25": 9.0,
+    "ridge_pm25": 4.698472536405802,
+    "forest_pm25": 16.00126833131882
+  },
+  {
+    "station": "Shunyi",
+    "hours": 6,
+    "observation_time": "2016-12-19T22:00:00",
+    "forecast_time": "2016-12-20T04:00:00",
+    "observed_pm25": 475.0,
+    "actual_pm25": 257.0,
+    "ridge_pm25": 345.8476972521422,
+    "forest_pm25": 362.425590454971
+  },
+  {
+    "station": "Shunyi",
+    "hours": 6,
+    "observation_time": "2017-01-24T01:00:00",
+    "forecast_time": "2017-01-24T07:00:00",
+    "observed_pm25": 145.0,
+    "actual_pm25": 34.0,
+    "ridge_pm25": 124.71065026065047,
+    "forest_pm25": 119.2620920344969
+  },
+  {
+    "station": "Shunyi",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 11.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 26.11942571337851,
+    "forest_pm25": 20.377739817955057
+  },
+  {
+    "station": "Tiantan",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 17.0,
+    "actual_pm25": 27.0,
+    "ridge_pm25": 22.6307511852376,
+    "forest_pm25": 21.77999174637793
+  },
+  {
+    "station": "Tiantan",
+    "hours": 6,
+    "observation_time": "2016-10-07T19:00:00",
+    "forecast_time": "2016-10-08T01:00:00",
+    "observed_pm25": 48.0,
+    "actual_pm25": 8.0,
+    "ridge_pm25": 70.08484280059939,
+    "forest_pm25": 61.64930916691916
+  },
+  {
+    "station": "Tiantan",
+    "hours": 6,
+    "observation_time": "2016-11-12T17:00:00",
+    "forecast_time": "2016-11-12T23:00:00",
+    "observed_pm25": 89.0,
+    "actual_pm25": 48.0,
+    "ridge_pm25": 106.87636197480356,
+    "forest_pm25": 89.59132694693388
+  },
+  {
+    "station": "Tiantan",
+    "hours": 6,
+    "observation_time": "2016-12-18T12:00:00",
+    "forecast_time": "2016-12-18T18:00:00",
+    "observed_pm25": 199.0,
+    "actual_pm25": 247.0,
+    "ridge_pm25": 205.9090912945972,
+    "forest_pm25": 211.79021588870026
+  },
+  {
+    "station": "Tiantan",
+    "hours": 6,
+    "observation_time": "2017-01-23T07:00:00",
+    "forecast_time": "2017-01-23T13:00:00",
+    "observed_pm25": 19.0,
+    "actual_pm25": 24.0,
+    "ridge_pm25": 50.950304417526986,
+    "forest_pm25": 26.16901500123531
+  },
+  {
+    "station": "Tiantan",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 9.0,
+    "actual_pm25": 15.0,
+    "ridge_pm25": 25.77803927007207,
+    "forest_pm25": 20.377739817955057
+  },
+  {
+    "station": "Wanliu",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 10.0,
+    "actual_pm25": 3.0,
+    "ridge_pm25": 31.641947888622212,
+    "forest_pm25": 16.14628761317726
+  },
+  {
+    "station": "Wanliu",
+    "hours": 6,
+    "observation_time": "2016-10-07T14:00:00",
+    "forecast_time": "2016-10-07T20:00:00",
+    "observed_pm25": 43.0,
+    "actual_pm25": 44.0,
+    "ridge_pm25": 76.68324492639657,
+    "forest_pm25": 57.472011504748735
+  },
+  {
+    "station": "Wanliu",
+    "hours": 6,
+    "observation_time": "2016-11-12T13:00:00",
+    "forecast_time": "2016-11-12T19:00:00",
+    "observed_pm25": 73.0,
+    "actual_pm25": 98.0,
+    "ridge_pm25": 86.46387756138719,
+    "forest_pm25": 79.25579236568699
+  },
+  {
+    "station": "Wanliu",
+    "hours": 6,
+    "observation_time": "2016-12-18T07:00:00",
+    "forecast_time": "2016-12-18T13:00:00",
+    "observed_pm25": 159.0,
+    "actual_pm25": 228.0,
+    "ridge_pm25": 166.53036676324922,
+    "forest_pm25": 161.3238529455903
+  },
+  {
+    "station": "Wanliu",
+    "hours": 6,
+    "observation_time": "2017-01-23T09:00:00",
+    "forecast_time": "2017-01-23T15:00:00",
+    "observed_pm25": 17.0,
+    "actual_pm25": 33.0,
+    "ridge_pm25": 46.92857407070148,
+    "forest_pm25": 25.228356234865526
+  },
+  {
+    "station": "Wanliu",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 11.0,
+    "actual_pm25": 7.0,
+    "ridge_pm25": 30.147083194363468,
+    "forest_pm25": 21.206212187103745
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 6,
+    "observation_time": "2016-09-01T00:00:00",
+    "forecast_time": "2016-09-01T06:00:00",
+    "observed_pm25": 12.0,
+    "actual_pm25": 7.0,
+    "ridge_pm25": 16.05111661151875,
+    "forest_pm25": 17.3722455404715
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 6,
+    "observation_time": "2016-10-07T18:00:00",
+    "forecast_time": "2016-10-08T00:00:00",
+    "observed_pm25": 42.0,
+    "actual_pm25": 8.0,
+    "ridge_pm25": 67.86132825405306,
+    "forest_pm25": 54.86741097671639
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 6,
+    "observation_time": "2016-11-12T14:00:00",
+    "forecast_time": "2016-11-12T20:00:00",
+    "observed_pm25": 84.0,
+    "actual_pm25": 113.0,
+    "ridge_pm25": 94.86992784645193,
+    "forest_pm25": 89.12851738080083
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 6,
+    "observation_time": "2016-12-18T07:00:00",
+    "forecast_time": "2016-12-18T13:00:00",
+    "observed_pm25": 254.0,
+    "actual_pm25": 233.0,
+    "ridge_pm25": 236.8413280845011,
+    "forest_pm25": 238.43690875529293
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 6,
+    "observation_time": "2017-01-22T23:00:00",
+    "forecast_time": "2017-01-23T05:00:00",
+    "observed_pm25": 42.0,
+    "actual_pm25": 16.0,
+    "ridge_pm25": 60.456510988272704,
+    "forest_pm25": 40.00644309304219
+  },
+  {
+    "station": "Wanshouxigong",
+    "hours": 6,
+    "observation_time": "2017-02-28T17:00:00",
+    "forecast_time": "2017-02-28T23:00:00",
+    "observed_pm25": 11.0,
+    "actual_pm25": 13.0,
+    "ridge_pm25": 26.72493129487929,
+    "forest_pm25": 20.377739817955057
+  }
+]

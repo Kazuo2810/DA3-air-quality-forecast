@@ -148,3 +148,11 @@ có bộ lọc trạm, phiên bản mô hình, ngày mục tiêu và phân trang
 của trạm không được gán cho tài khoản. Xóa theo lô chỉ thực thi nếu role CSDL
 có quyền DELETE trên bảng lịch sử, với xác nhận và rollback nếu thiếu một bản
 ghi. Cấu hình runtime DA3 hiện hành chỉ có quyền đọc/ghi thêm lịch sử.
+
+## So sánh trạm, mô hình và chất lượng nguồn
+
+- Trang Dự báo có bản đồ tô màu theo PM2.5 dự báo, đồng bộ với mốc 1/3/6 giờ, và biểu đồ hai trạm trên cùng trục giờ. Màu trên bản đồ biểu thị nồng độ, không dùng làm phân loại AQI.
+- Chế độ “Dự báo rồi mở đáp án” dùng các giờ mẫu cách đều trong tập kiểm tra, tối đa sáu mẫu mỗi trạm và khoảng dự báo. API trả dự báo đã tính trước, rồi cung cấp số đo gốc khi người dùng chọn mở đáp án. Tính lại bundle Random Forest, điểm đánh giá và các mẫu demo bằng `python -m training.train_horizons` sau khi tải bộ dữ liệu UCI.
+- Cùng hai tập kiểm tra ở trên, Random Forest trực tiếp đạt MAE/RMSE lần lượt 24,24/43,07 µg/m³ ở 3 giờ và 36,39/60,29 µg/m³ ở 6 giờ. Random Forest có MAE thấp hơn Ridge ở hai mốc, còn Ridge có RMSE thấp hơn. Dashboard tiếp tục dùng Ridge cho bảng dự báo xa mặc định và chạy cả hai trong phần so sánh.
+- Đánh giá vượt ngưỡng dùng điều kiện “lớn hơn ngưỡng” cho cả dự báo và số đo. Chỉ các cặp đã ghép trong bộ nhớ của phiên hiện tại được đếm. Các mô hình có thể có số cặp khác nhau tùy theo số lần chạy dự báo.
+- Bảng chất lượng nguồn đếm giờ trống và giờ trùng trong bộ đệm từng trạm, đồng thời tách số giờ đã nhận khỏi số giờ có PM2.5 hợp lệ trong 25 giờ gần nhất của trạm. Chỉ số mô tả dữ liệu gốc trước khi tiền xử lý.

@@ -13,6 +13,36 @@ COLUMNS = (
 )
 ARTIFACT = Path(__file__).resolve().parents[1] / "artifacts/direct_horizons.json"
 
+FOREST_ARTIFACT = ARTIFACT.with_name("direct_forests.joblib")
+CASES_ARTIFACT = ARTIFACT.with_name("forecast_demo_cases.json")
+
+
+class HorizonForest:
+    feature_columns = COLUMNS
+
+    def __init__(self, horizon, bundle, version):
+        self.parameters = bundle[horizon]
+        self.model_version = f"random-forest-{horizon}h-{version}"
+        self.metrics = self.parameters["test"]
+
+    def predict(self, rows):
+        if not rows:
+            return []
+        values = np.asarray([[row[key] for key in COLUMNS] for row in rows], dtype=float)
+        if not np.isfinite(values).all():
+            raise ValueError("Feature values must be finite.")
+        return np.maximum(self.parameters["model"].predict(values), 0).tolist()
+
+
+def load_horizon_forests():
+    import joblib
+
+    with FOREST_ARTIFACT.open("rb") as artifact:
+        version = hashlib.file_digest(artifact, "sha256").hexdigest()[:12]
+        artifact.seek(0)
+        bundle = joblib.load(artifact)
+    return {hours: HorizonForest(hours, bundle, version) for hours in HORIZONS}
+
 
 class HorizonModel:
     feature_columns = COLUMNS

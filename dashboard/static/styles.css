@@ -178,3 +178,18 @@ header, main { max-width: 1480px; }
 [data-view="about"] li + li { margin-top: .35rem; }
 
 #connection[hidden], #dashboardFilters[hidden] { display: none; }
+
+.map-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: 0; list-style: none; }
+.map-legend li::before {
+ content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .35em;
+ border-radius: 50%; background: var(--pm25-color); border: 1px solid #475569;
+}
+[data-band="low"] { --pm25-color: #16805b; }
+[data-band="medium"] { --pm25-color: #c28d08; }
+[data-band="high"] { --pm25-color: #d06522; }
+[data-band="very-high"] { --pm25-color: #bb3345; }
+[data-band="missing"] { --pm25-color: #cbd5e1; }
+.station-map .map-station[data-band] { background: var(--pm25-color); }
+.station-map .map-station[data-band][aria-pressed="true"] {
+ box-shadow: 0 0 0 2px white, 0 0 0 4px #154d85;
+}

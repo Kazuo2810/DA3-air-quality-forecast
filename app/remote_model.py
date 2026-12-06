@@ -64,12 +64,13 @@ class RemoteModelService:
     def predict(self, rows):
         return self._predict(rows)
 
-    def _predict(self, rows, horizon=None):
+    def _predict(self, rows, horizon=None, method="ridge"):
         if not rows:
             return []
         try:
             response = self.client.post(
                 self.base_url + (f"/predict/horizons/{horizon}" if horizon else "/predict/batch"),
+                params={"method": method} if horizon and method != "ridge" else None,
                 json={"rows": rows},
                 headers={"X-Model-API-Key": self.token},
                 timeout=httpx.Timeout(15, connect=3),
@@ -110,15 +111,16 @@ class RemoteModelService:
 
 
 class RemoteHorizon:
-    def __init__(self, remote, hours):
+    def __init__(self, remote, hours, method="ridge"):
         from .horizons import COLUMNS
 
         self.remote = remote
         self.hours = hours
+        self.method = method
         self.feature_columns = COLUMNS
         self.model_version = None
         self.metrics = {}
 
     def predict(self, rows):
-        result, self.model_version, self.metrics = self.remote._predict(rows, self.hours)
+        result, self.model_version, self.metrics = self.remote._predict(rows, self.hours, self.method)
         return result
