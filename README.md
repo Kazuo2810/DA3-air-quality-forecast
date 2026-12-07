@@ -22,13 +22,13 @@ Dashboard: http://127.0.0.1:8100/ ; API docs: /docs
 
 ## Render
 
-- Branch: `main`
-- Root Directory: để trống
-- Build: `pip install -r requirements.txt`
-- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Health: `/health`
+Repository dùng branch `main`, root directory để trống. Blueprint `render.yaml` mô tả Gateway/Dashboard và ba Model API độc lập.
 
-Biến môi trường nằm trong `.env.example`. Phải huấn luyện để tạo các tệp trong `artifacts/` trước khi có dự báo. Dashboard hiển thị warming_up nếu chưa đủ 25 giờ dữ liệu; không sinh dự báo giả.
+- Gateway build: `pip install -r requirements-gateway.txt`; start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`; health: `/health`.
+- Mỗi Model API build: `pip install -r requirements-model.txt`; start: `uvicorn app.model_api:app --host 0.0.0.0 --port $PORT`; health: `/health`.
+- Gateway dùng `DA3_MODEL_API_URLS` (JSON map 3 model URLs) và `DA3_MODEL_API_TOKENS` (JSON map token tương ứng). Mỗi API cần `MODEL_KEY` và `MODEL_API_TOKEN` riêng.
+- Gateway cần `DA3_DATABASE_URL`, OAuth client `da3-web`, `PUBLIC_BASE_URL` và các biến Shared Auth. Secrets chỉ đặt trong Render Environment.
+- `DA3_MIGRATIONS_ENABLED=0` chỉ dùng sau khi schema/role đã được provision bằng tài khoản có quyền phù hợp.
 
 ## GitHub Actions
 
@@ -50,3 +50,4 @@ Use `requirements-model.txt` for lean model-only deployments; full Gateway depen
 
 See [architecture and requirement mapping](docs/architecture.md) for responsibilities, independent training,
 database privileges, limitations, verification and corrections to the original PDF.
+\n## Blueprint và dịch vụ hiện có\n\n`render.yaml` là cấu hình Blueprint trong repository. Các service đang tồn tại được tạo trực tiếp trên Render; cập nhật YAML không tự thay đổi service trực tiếp nếu chưa liên kết/đồng bộ Blueprint. Trước khi áp dụng Blueprint cần xem plan để tránh tạo tài nguyên trùng.\n
