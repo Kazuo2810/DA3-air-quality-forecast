@@ -36,7 +36,7 @@ Workflow `.github/workflows/train-models.yml` tự tải dữ liệu UCI, tiền
 
 
 ## Shared Auth
-DA3 uses the central Identity Provider through OAuth 2.0 Authorization Code + PKCE. The web service stores the access token in an HttpOnly cookie and introspects it with the IdP before serving dashboard APIs. Set `AUTH_SERVICE_URL`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_REQUIRED_SCOPE`, `PUBLIC_BASE_URL` and `COOKIE_SECURE` in Render.
+DA3 uses the central Identity Provider through OAuth 2.0 Authorization Code + PKCE. The web service stores the access token in an HttpOnly cookie and introspects it with the IdP before serving dashboard APIs. Set `AUTH_SERVICE_URL`, `IDP_ISSUER`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `OAUTH_REQUIRED_SCOPE`, `PUBLIC_BASE_URL` and `COOKIE_SECURE` in Render.
 
 DA3 has its own application user UUID, mapped from the central `(issuer, subject)` in `da3_app_users`.
 `GET/PUT /api/v1/preferences` stores station/model choices against that local ID.
