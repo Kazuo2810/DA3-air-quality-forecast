@@ -4,13 +4,14 @@ services:
     runtime: python
     plan: free
     branch: main
-    rootDir: .
     buildCommand: pip install -r requirements-gateway.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeployTrigger: checksPass
     envVars:
       - key: AUTH_SERVICE_URL
+        value: https://shared-auth-1cvp.onrender.com
+      - key: IDP_ISSUER
         value: https://shared-auth-1cvp.onrender.com
       - key: OAUTH_CLIENT_ID
         value: da3-web
