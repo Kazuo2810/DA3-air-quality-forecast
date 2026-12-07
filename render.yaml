@@ -1,0 +1,82 @@
+services:
+  - type: web
+    name: DA3-air-quality-forecast
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: pip install -r requirements-gateway.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: AUTH_SERVICE_URL
+        value: https://shared-auth-1cvp.onrender.com
+      - key: OAUTH_CLIENT_ID
+        value: da3-web
+      - key: OAUTH_REQUIRED_SCOPE
+        value: da3:access
+      - key: OAUTH_CLIENT_SECRET
+        sync: false
+      - key: PUBLIC_BASE_URL
+        value: https://da3-air-quality-forecast.onrender.com
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: DA3_DATABASE_URL
+        sync: false
+      - key: DA3_MIGRATIONS_ENABLED
+        value: "0"
+      - key: DA3_REQUIRE_REMOTE
+        value: "1"
+      - key: DA3_MODEL_API_URLS
+        value: '{"random_forest":"https://da3-random-forest-api.onrender.com","voting":"https://da3-voting-ensemble-api.onrender.com","stacking":"https://da3-stacking-ensemble-api.onrender.com"}'
+      - key: DA3_MODEL_API_TOKENS
+        sync: false
+
+  - type: web
+    name: da3-random-forest-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: pip install -r requirements-model.txt
+    startCommand: uvicorn app.model_api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: MODEL_KEY
+        value: random_forest
+      - key: MODEL_API_TOKEN
+        sync: false
+
+  - type: web
+    name: da3-voting-ensemble-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: pip install -r requirements-model.txt
+    startCommand: uvicorn app.model_api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: MODEL_KEY
+        value: voting
+      - key: MODEL_API_TOKEN
+        sync: false
+
+  - type: web
+    name: da3-stacking-ensemble-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: pip install -r requirements-model.txt
+    startCommand: uvicorn app.model_api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: MODEL_KEY
+        value: stacking
+      - key: MODEL_API_TOKEN
+        sync: false
