@@ -266,8 +266,10 @@ async function refreshHistory() {
   const latest = all.find(row => row.station === station);
   const stored = $("historySource").value === "database";
   const hours = stored ? "1" : currentHours();
-  const query = new URLSearchParams(stored ? {limit: "48"} : {hours});
-  if (stored && latest?.horizon_hours === 1) query.set("model_version", latest.model_version);
+  const query = new URLSearchParams(stored ? {limit: "200"} : {hours});
+  const historyModel = $("historyModel")?.value || "";
+  if (stored && historyModel) query.set("model_key", historyModel);
+  if (!stored && latest?.model_version) query.set("model_version", latest.model_version);
   const location = stored ? "/api/v1/forecasts/history/" : "/api/v1/verification/";
   const report = await get(location + encodeURIComponent(station) + "?" + query);
   const items = report.items.filter(row => stored || row.model_version === latest?.model_version)
@@ -276,9 +278,11 @@ async function refreshHistory() {
   body.replaceChildren();
   const matched = items.filter(row => Number.isFinite(row.absolute_error));
   const mae = matched.reduce((total, row) => total + row.absolute_error, 0) / matched.length;
-  status.textContent = items.length ? station + " · " + matched.length + "/" + items.length +
-   " dự báo đã có số đo cùng giờ" + (matched.length ? " · MAE " + fmt(mae) + " µg/m³" : "") :
-   "Chưa có lịch sử cho trạm " + station + ".";
+  const historyModelLabel = $("historyModel")?.selectedOptions[0]?.textContent || "Tất cả mô hình";
+  status.textContent = items.length ? station + " · " + historyModelLabel + " · " +
+   matched.length + "/" + items.length + " dự báo đã có số đo cùng giờ" +
+   (matched.length ? " · MAE " + fmt(mae) + " µg/m³" : "") :
+   "Chưa có lịch sử cho trạm " + station + " theo bộ lọc đã chọn.";
   for (const row of items) {
    const tr = body.insertRow();
    for (const value of [row.forecast_time.replace("T", " "), fmt(row.predicted_pm25),
@@ -706,6 +710,7 @@ $("thresholdEvaluationForm").onsubmit = async event => {
 
 $("stationSelect")?.addEventListener("change", event => selectStation(event.target.value));
 $("historySource").addEventListener("change", refreshHistory);
+$("historyModel").addEventListener("change", refreshHistory);
 horizonSelect.addEventListener("change", () => {
  $("mapHours").value = currentHours();
  resetComparison();
