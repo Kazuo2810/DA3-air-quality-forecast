@@ -2,6 +2,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 import logging
 import math
+from numbers import Real
 
 import pandas as pd
 
@@ -60,7 +61,7 @@ class RealtimeState:
         pending = []
         skipped = {}
         for station, rows in self.buffers.items():
-            frame = pd.DataFrame(list(rows)).copy()
+            frame = pd.DataFrame(list(rows))
             if frame.empty or "pm25" not in frame:
                 skipped[station] = "missing_pm25"
                 continue
@@ -104,7 +105,9 @@ class RealtimeState:
                     continue
                 raw_value = features[column]
                 try:
-                    value = float(pd.to_numeric(raw_value, errors="raise"))
+                    value = float(raw_value) if isinstance(raw_value, Real) else float(
+                        pd.to_numeric(raw_value, errors="raise")
+                    )
                 except (TypeError, ValueError) as exc:
                     valid = False
                     skipped[station] = (
