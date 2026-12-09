@@ -267,8 +267,6 @@ async function refreshHistory() {
   const stored = $("historySource").value === "database";
   const hours = stored ? "1" : currentHours();
   const query = new URLSearchParams(stored ? {limit: "200"} : {hours});
-  const historyModel = $("historyModel")?.value || "";
-  if (stored && historyModel) query.set("model_key", historyModel);
   if (!stored && latest?.model_version) query.set("model_version", latest.model_version);
   const location = stored ? "/api/v1/forecasts/history/" : "/api/v1/verification/";
   const report = await get(location + encodeURIComponent(station) + "?" + query);
@@ -278,11 +276,13 @@ async function refreshHistory() {
   body.replaceChildren();
   const matched = items.filter(row => Number.isFinite(row.absolute_error));
   const mae = matched.reduce((total, row) => total + row.absolute_error, 0) / matched.length;
-  const historyModelLabel = $("historyModel")?.selectedOptions[0]?.textContent || "Tất cả mô hình";
-  status.textContent = items.length ? station + " · " + historyModelLabel + " · " +
+  const modelCounts = ["random_forest", "voting", "stacking"].map(key =>
+   key.replace("_", " ") + ": " + items.filter(row => row.model_version.toLowerCase().includes(key)).length
+  );
+  status.textContent = items.length ? station + " · " + items.length + " dự báo · " +
    matched.length + "/" + items.length + " dự báo đã có số đo cùng giờ" +
-   (matched.length ? " · MAE " + fmt(mae) + " µg/m³" : "") :
-   "Chưa có lịch sử cho trạm " + station + " theo bộ lọc đã chọn.";
+   (stored ? " · " + modelCounts.join(" · ") : (matched.length ? " · MAE " + fmt(mae) + " µg/m³" : "")) :
+   "Chưa có lịch sử cho trạm " + station + ".";
   for (const row of items) {
    const tr = body.insertRow();
    for (const value of [row.forecast_time.replace("T", " "), fmt(row.predicted_pm25),
@@ -302,14 +302,32 @@ async function refreshHistory() {
    }
    if (request !== historyRequest || activePage !== "history") return;
    const rows = [...items].reverse();
-   const data = {
-     labels: rows.map(row => observationTime(row.forecast_time)),
-     datasets: [
+    let data;
+    if (stored) {
+     const times = [...new Set(rows.map(row => row.forecast_time))].sort();
+     const actualByTime = new Map();
+     const modelValues = {random_forest: new Map(), voting: new Map(), stacking: new Map()};
+     for (const row of rows) {
+      if (row.actual_pm25 != null && !actualByTime.has(row.forecast_time)) actualByTime.set(row.forecast_time, row.actual_pm25);
+      const key = ["random_forest", "voting", "stacking"].find(name => row.model_version.toLowerCase().includes(name));
+      if (key) modelValues[key].set(row.forecast_time, row.predicted_pm25);
+     }
+     const series = [
+      ["random_forest", "Random Forest", "#f5c581"],
+      ["voting", "Voting Ensemble", "#9bd3ae"],
+      ["stacking", "Stacking Ensemble", "#c6a7eb"]
+     ];
+     data = {labels: times.map(observationTime), datasets: [
+      {label: "Quan trắc", data: times.map(time => actualByTime.get(time) ?? null), borderColor: "#8bc6ee", backgroundColor: "#dceaff", tension: .18},
+      ...series.map(([key, label, color]) => ({label, data: times.map(time => modelValues[key].get(time) ?? null), borderColor: color, backgroundColor: color, tension: .18, spanGaps: false}))
+     ]};
+    } else {
+     data = {labels: rows.map(row => observationTime(row.forecast_time)), datasets: [
       {label: "Quan trắc", data: rows.map(row => row.actual_pm25), borderColor: "#8bc6ee", backgroundColor: "#dceaff", tension: .18},
       {label: "Dự báo +" + hours + " giờ", data: rows.map(row => row.predicted_pm25), borderColor: "#f5c581", backgroundColor: "#fff0c7", tension: .18}
-     ]
-   };
-   if (historyChart) {
+     ]};
+    }
+    if (historyChart) {
     historyChart.data = data;
     historyChart.update("none");
    } else {
@@ -710,7 +728,6 @@ $("thresholdEvaluationForm").onsubmit = async event => {
 
 $("stationSelect")?.addEventListener("change", event => selectStation(event.target.value));
 $("historySource").addEventListener("change", refreshHistory);
-$("historyModel").addEventListener("change", refreshHistory);
 horizonSelect.addEventListener("change", () => {
  $("mapHours").value = currentHours();
  resetComparison();
