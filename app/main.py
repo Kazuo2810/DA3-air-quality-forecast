@@ -429,12 +429,15 @@ def forecast_history(
     limit: int = Query(48, ge=1, le=200),
     through: datetime | None = None,
     model_version: str | None = Query(None, max_length=100),
+    model_key: Literal["random_forest", "voting", "stacking"] | None = None,
     user: dict = Depends(current_user),
 ):
     history = app.state.history
     if not history.url:
         raise HTTPException(503, "Chưa cấu hình CSDL lịch sử DA3.")
-    return {"items": history.latest(station, limit, through=through, model_version=model_version)}
+    return {"items": history.latest(
+        station, limit, through=through, model_version=model_version, model_key=model_key
+    )}
 
 
 @app.get("/api/v1/forecasts/{station}")
