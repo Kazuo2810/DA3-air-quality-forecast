@@ -166,8 +166,7 @@ async def dashboard(request: Request, response: Response):
         user = await current_user(request, response)
     except HTTPException as exc:
         if exc.status_code == 401:
-            target = "/guest" if request.url.path == "/" else "/login"
-            return RedirectResponse(target, status_code=303, headers={"Cache-Control": "no-store"})
+            return RedirectResponse("/login", status_code=303)
         raise
     page, title = DASHBOARD_PAGES[request.url.path]
     return templates.TemplateResponse(request=request, name="index.html", context={
@@ -178,30 +177,6 @@ async def dashboard(request: Request, response: Response):
         "title": title,
         "model_options": [(key, MODEL_LABELS[key]) for key in configured_model_keys()],
         "default_model": default_model_key(),
-    })
-
-
-@app.get("/guest", response_class=HTMLResponse, include_in_schema=False)
-def guest_page(
-    request: Request,
-    station: str | None = Query(default=None, max_length=80),
-    hours: Literal["3", "6"] = "3",
-    case_id: int | None = None,
-    reveal: bool = False,
-):
-    cases = demo_cases()
-    stations = sorted({row["station"] for row in cases})
-    station = station or (stations[0] if stations else "")
-    if stations and station not in stations:
-        raise HTTPException(404, "Không tìm thấy trạm quan trắc.")
-    options = matching_demo_cases(station, hours)
-    available_ids = {option["id"] for option in options}
-    if case_id is not None and case_id not in available_ids:
-        raise HTTPException(404, "Không tìm thấy lượt dự báo cho trạm và khoảng giờ đã chọn.")
-    result = demo_case_result(case_id, reveal) if case_id is not None else None
-    return templates.TemplateResponse(request=request, name="guest.html", context={
-        "stations": stations, "station": station, "hours": hours,
-        "options": options, "case_id": case_id, "result": result,
     })
 
 
@@ -605,10 +580,6 @@ def demo_cases():
 @app.get("/api/v1/demo/cases")
 def list_demo_cases(station: str, hours: Literal["3", "6"],
                     user: dict = Depends(current_user)):
-    return matching_demo_cases(station, hours)
-
-
-def matching_demo_cases(station: str, hours: str):
     return [{"id": index, "observation_time": row["observation_time"]}
             for index, row in enumerate(demo_cases())
             if row["station"] == station and row["hours"] == int(hours)]
@@ -616,10 +587,6 @@ def matching_demo_cases(station: str, hours: str):
 
 @app.get("/api/v1/demo/cases/{case_id}")
 def demo_case(case_id: int, reveal: bool = False, user: dict = Depends(current_user)):
-    return demo_case_result(case_id, reveal)
-
-
-def demo_case_result(case_id: int, reveal: bool):
     cases = demo_cases()
     if not 0 <= case_id < len(cases):
         raise HTTPException(404, "Không tìm thấy lượt dự báo.")
