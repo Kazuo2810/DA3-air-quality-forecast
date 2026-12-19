@@ -172,6 +172,9 @@ async function refresh(record = false) {
   lastModel = model;
   all = latest.forecasts || [];
   $("connection").textContent = health.consumer_connected ? "Phiên mô phỏng đang kết nối" : "Đang kết nối lại";
+  if (guestMode && !all.length && activePage === "forecast") {
+   $("connection").textContent = "Đang chờ dữ liệu trạm. Bạn có thể thử mục Dự báo rồi mở đáp án bên dưới.";
+  }
   lastHealth = health;
   if (activePage === "evaluation") drawEvaluation(model, health);
   const stations = [...new Set(all.map(row => row.station))].sort();
@@ -828,7 +831,14 @@ if (activePage === "evaluation") {
 async function startDashboard() {
  try {
   const preferences = guestMode ? {} : await get("/api/v1/preferences");
-  selectStation(preferences.station || "", false);
+  if (guestMode && activePage === "forecast") {
+   // The historical demo works even while the observation service is waking up.
+   const stations = Object.keys(mapCoordinates).sort();
+   $("stationSelect").replaceChildren(...stations.map(name => new Option(name, name)));
+   selectStation(stations[0], false);
+  } else {
+   selectStation(preferences.station || "", false);
+  }
   if (Array.from(modelSelect.options).some(option => option.value === preferences.model_key)) {
    modelSelect.value = preferences.model_key;
   }
