@@ -157,19 +157,26 @@ DASHBOARD_PAGES = {
 }
 
 
+@app.get("/guest", response_class=HTMLResponse)
+@app.get("/guest/forecast", response_class=HTMLResponse)
+@app.get("/guest/evaluation", response_class=HTMLResponse)
 @app.get("/", response_class=HTMLResponse)
 @app.get("/history", response_class=HTMLResponse)
 @app.get("/evaluation", response_class=HTMLResponse)
 @app.get("/forecast", response_class=HTMLResponse)
 async def dashboard(request: Request, response: Response):
+    guest = request.url.path.startswith("/guest")
     try:
-        user = await current_user(request, response)
+        user = {"name": "Khách"} if guest else await current_user(request, response)
     except HTTPException as exc:
         if exc.status_code == 401:
+            if request.url.path == "/":
+                return RedirectResponse("/guest", status_code=303)
             return RedirectResponse("/login", status_code=303)
         raise
-    page, title = DASHBOARD_PAGES[request.url.path]
+    page, title = DASHBOARD_PAGES[request.url.path.removeprefix("/guest") or "/"]
     return templates.TemplateResponse(request=request, name="index.html", context={
+        "guest": guest,
         "page": page,
         "local_user_id": user.get("id", ""),
         "account_name": user.get("username") or user.get("name") or "Tài khoản DA3",
@@ -325,7 +332,7 @@ def observations(user: dict = Depends(current_user)):
     }
 
 
-async def alternative_forecast(model_key):
+async def alternative_forecast(model_key, *, persist=True):
     if model_key not in app.state.alternative_locks:
         raise HTTPException(422, "Mô hình dự báo chưa được cấu hình.")
     async with app.state.alternative_locks[model_key]:
@@ -352,6 +359,8 @@ async def alternative_forecast(model_key):
         await asyncio.to_thread(snapshot.predict, model, FORECAST_HORIZON)
         if not snapshot.forecasts:
             raise HTTPException(503, "Mô hình chưa trả được dự báo.")
+        if not persist:
+            return forecast_response(snapshot, model_key, model)
         await store_forecasts(snapshot, app.state.history)
         app.state.state.verification.add(
             row for row in snapshot.forecasts.values() if "source_session_id" in row
@@ -483,7 +492,7 @@ def local_horizon_forests():
     return load_horizon_forests()
 
 
-async def direct_forecast(hours):
+async def direct_forecast(hours, *, persist=True):
     key = f"ridge-{hours}h"
     source = app.state.state
     lock = app.state.alternative_locks.setdefault(key, asyncio.Lock())
@@ -500,10 +509,12 @@ async def direct_forecast(hours):
         await asyncio.to_thread(snapshot.predict, model, hours)
         if not snapshot.forecasts:
             raise HTTPException(503, "Chưa đủ dữ liệu cho dự báo xa.")
-        source.verification.add(snapshot.forecasts.values())
+        if persist:
+            source.verification.add(snapshot.forecasts.values())
         result = forecast_response(snapshot, key, model)
         result["model"]["label"] = f"Ridge trực tiếp {hours} giờ"
-        app.state.alternative_forecasts[key] = (identity, result)
+        if persist:
+            app.state.alternative_forecasts[key] = (identity, result)
         return result
 
 
@@ -552,7 +563,8 @@ async def comparison(station: str, user: dict = Depends(current_user),
         baseline = {**rows[0], "model_version": "persistence", "label": "Giữ nguyên PM2.5",
                     "predicted_pm25": rows[0]["observed_pm25"]}
         rows.append(baseline)
-        source.verification.add(rows)
+        if user is not None:
+            source.verification.add(rows)
     return {"items": rows, "unavailable": unavailable}
 
 
@@ -606,3 +618,48 @@ def demo_case(case_id: int, reveal: bool = False, user: dict = Depends(current_u
 def direct_evaluation(user: dict = Depends(current_user)):
     data = json.loads(ARTIFACT.read_text(encoding="utf-8"))
     return {hours: entry["test"] for hours, entry in data["horizons"].items()}
+
+# Public, read-only views. No account, preferences or activity writes.
+@app.get("/api/guest/forecasts/latest")
+async def guest_latest(model: str | None = None, hours: Literal["1", "3", "6"] = "1"):
+    if hours != "1":
+        return await direct_forecast(int(hours), persist=False)
+    if model and model != default_model_key():
+        return await alternative_forecast(model, persist=False)
+    return forecast_response(app.state.state, default_model_key(), app.state.model)
+
+
+@app.get("/api/guest/stations/diagnostics")
+async def guest_diagnostics():
+    return await diagnostics({})
+
+
+@app.get("/api/guest/comparison/{station}")
+async def guest_comparison(station: str, hours: Literal["1", "3", "6"] = "1"):
+    return await comparison(station, None, hours)
+
+
+@app.get("/api/guest/model/station-metrics")
+def guest_metrics():
+    return station_metrics({})
+
+
+@app.get("/api/guest/demo/cases")
+def guest_cases(station: str, hours: Literal["3", "6"]):
+    return list_demo_cases(station, hours, {})
+
+
+@app.get("/api/guest/demo/cases/{case_id}")
+def guest_case(case_id: int, reveal: bool = False):
+    return demo_case(case_id, reveal, {})
+
+
+@app.get("/api/guest/evaluation/direct")
+def guest_direct():
+    return direct_evaluation({})
+
+
+@app.get("/api/guest/evaluation/threshold/{station}")
+async def guest_threshold(station: str, hours: Literal["1", "3", "6"] = "1",
+                          threshold: float = Query(75, gt=0, le=1000)):
+    return await threshold_evaluation(station, hours, threshold, {})

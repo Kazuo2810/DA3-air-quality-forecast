@@ -1,3 +1,5 @@
+const guestMode = location.pathname.startsWith("/guest");
+const guestThresholds = new Map();
 const $ = id => document.getElementById(id);
 const setText = (id, value) => { if ($(id)) $(id).textContent = value; };
 let all = [];
@@ -25,6 +27,7 @@ const modelSelect = $("modelSelect");
 let preferenceTimer;
 let preferenceWrite = Promise.resolve();
 function savePreferences() {
+ if (guestMode) return;
  clearTimeout(preferenceTimer);
  preferenceTimer = setTimeout(() => {
   const payload = {station: selected || null, model_key: modelSelect.value || "random_forest"};
@@ -54,7 +57,8 @@ sidebarToggle.addEventListener("click", () => {
 });
 let requestingLogin = false;
 const get = async (path, options) => {
- const response = await fetch(path, {cache: "no-store", ...options});
+ if (guestMode) path = path.replace("/api/v1/", "/api/guest/");
+ const response = await fetch(path, {credentials: guestMode ? "omit" : "same-origin", cache: "no-store", ...options});
  if (response.status === 401 && !requestingLogin) {
   requestingLogin = true;
   window.location.replace("/login");
@@ -145,6 +149,7 @@ function drawEvaluation(model, health) {
 let refreshing = false;
 let modelSelection = 0;
 async function refresh(record = false) {
+ if (guestMode) record = false;
  if (activePage === "about") return;
  if (activePage === "forecast" || activePage === "evaluation") refreshDiagnostics();
  if (refreshing || requestingLogin) return;
@@ -250,6 +255,7 @@ let historyChart;
 let historyRequest = 0;
 
 async function refreshHistory() {
+ if (guestMode) return;
  if (activePage !== "history") return;
  const request = ++historyRequest;
  const station = selected;
@@ -352,7 +358,7 @@ function selectStation(station, persist = true) {
   resetComparison();
   refreshStationOptions();
   if (activePage === "forecast") loadDemoCases();
-  $("threshold").value = localStorage.getItem(alertKey(selected)) || "";
+  $("threshold").value = (guestMode ? guestThresholds.get(selected) : localStorage.getItem(alertKey(selected))) || "";
  }
  if (persist) {
   $("stationSelect").value = selected;
@@ -392,7 +398,7 @@ function drawMap(forecast) {
 }
 
 function drawAlert(forecast) {
- const threshold = Number(localStorage.getItem(alertKey(selected)));
+ const threshold = Number((guestMode ? guestThresholds.get(selected) : localStorage.getItem(alertKey(selected))));
  const exceeded = Boolean(forecast && threshold > 0 && forecast.predicted_pm25 > threshold);
  $("alertStatus").classList.toggle("alert-exceeded", exceeded);
  setText("alertStatus", !threshold ? "Đặt ngưỡng để theo dõi dự báo mô phỏng." :
@@ -405,7 +411,8 @@ $("thresholdForm").onsubmit = event => {
  event.preventDefault();
  if (!selected) return;
  const value = $("threshold").value;
- if (value) localStorage.setItem(alertKey(selected), value);
+ if (guestMode) guestThresholds.set(selected, value);
+ else if (value) localStorage.setItem(alertKey(selected), value);
  else localStorage.removeItem(alertKey(selected));
  drawAlert(all.find(row => row.station === selected));
 };
@@ -452,10 +459,10 @@ $("compareModels").onclick = async () => {
   const {items, unavailable} = await get("/api/v1/comparison/" + encodeURIComponent(selected) + "?hours=" + currentHours());
   if (request !== comparisonRequest) return;
   comparisonRows = items;
-  comparisonPending = items.length > 0;
+  comparisonPending = !guestMode && items.length > 0;
   renderComparison();
   setText("compareStatus", (items.length ? "Dự báo tới " + observationTime(items[0].forecast_time) +
-   ". Thực đo sẽ tự bổ sung khi đến đúng giờ trong cùng phiên." : "Chưa nhận được dự báo.") +
+   (guestMode ? ". Không lưu kết quả so sánh." : ". Thực đo sẽ tự bổ sung khi đến đúng giờ trong cùng phiên.") : "Chưa nhận được dự báo.") +
    (unavailable.length ? " API chưa phản hồi: " + unavailable.join(", ") + "." : ""));
   await updateComparison();
  } catch {
@@ -820,7 +827,7 @@ if (activePage === "evaluation") {
 }
 async function startDashboard() {
  try {
-  const preferences = await get("/api/v1/preferences");
+  const preferences = guestMode ? {} : await get("/api/v1/preferences");
   selectStation(preferences.station || "", false);
   if (Array.from(modelSelect.options).some(option => option.value === preferences.model_key)) {
    modelSelect.value = preferences.model_key;

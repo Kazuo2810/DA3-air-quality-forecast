@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title }} · DA3</title>
   <link rel="stylesheet" href="/static/styles.css?v=da3-menu">
-  <script src="/static/dashboard.js?v=history-all-models" defer></script>
+  <script src="/static/dashboard.js?v=guest-v1" defer></script>
 </head>
 <body data-page="{{ page }}">
 <div class="dashboard-layout" id="dashboardLayout" data-user-id="{{ local_user_id }}">
@@ -18,16 +18,16 @@
       <strong class="sidebar-wordmark nav-label">DA3</strong>
     </div>
     <nav id="sidebarNav" aria-label="Chức năng DA3">
-      <a href="/" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
+      <a href="{{ '/guest' if guest else '/' }}" aria-label="Giới thiệu" title="Giới thiệu"{% if page == "about" %} aria-current="page"{% endif %}>
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span class="nav-label">Giới thiệu</span>
       </a>
-      <a href="/forecast" aria-label="Dự báo" title="Dự báo"{% if page == "forecast" %} aria-current="page"{% endif %}>
+      <a href="{% if guest %}/guest{% endif %}/forecast" aria-label="Dự báo" title="Dự báo"{% if page == "forecast" %} aria-current="page"{% endif %}>
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 7-9m-6 0h6v6"/></svg><span class="nav-label">Dự báo</span>
       </a>
-      <a href="/history" aria-label="Lịch sử" title="Lịch sử"{% if page == "history" %} aria-current="page"{% endif %}>
+{% if not guest %}      <a href="/history" aria-label="Lịch sử" title="Lịch sử"{% if page == "history" %} aria-current="page"{% endif %}>
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg><span class="nav-label">Lịch sử</span>
-      </a>
-      <a href="/evaluation" aria-label="Đánh giá" title="Đánh giá"{% if page == "evaluation" %} aria-current="page"{% endif %}>
+      </a>{% endif %}
+      <a href="{% if guest %}/guest{% endif %}/evaluation" aria-label="Đánh giá" title="Đánh giá"{% if page == "evaluation" %} aria-current="page"{% endif %}>
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M7 14v-4m5 4V6m5 8V9"/></svg><span class="nav-label">Đánh giá</span>
       </a>
     </nav>
@@ -39,8 +39,8 @@
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg>
         <span class="nav-label">{{ account_name }}</span>
       </div>
-    <a class="sidebar-logout" href="/oauth/logout" aria-label="Đăng xuất" title="Đăng xuất">
-      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m0-8h11m-4-4 4 4-4 4"/></svg><span class="nav-label">Đăng xuất</span>
+    <a class="sidebar-logout" href="{{ '/oauth/login' if guest else '/oauth/logout' }}" aria-label="{{ 'Đăng nhập' if guest else 'Đăng xuất' }}" title="{{ 'Đăng nhập' if guest else 'Đăng xuất' }}">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m0-8h11m-4-4 4 4-4 4"/></svg><span class="nav-label">{{ 'Đăng nhập' if guest else 'Đăng xuất' }}</span>
     </a>
     </div>
   </aside>
@@ -48,13 +48,14 @@
     <header class="page-hero">
       <small>BẮC KINH &nbsp;·&nbsp; 12 TRẠM QUAN TRẮC</small>
       <h1>{{ "Chất lượng không khí Bắc Kinh" if page == "about" else title }}</h1>
+      {% if guest %}<p>Chế độ khách · Không lưu lịch sử dự báo · <a href="/oauth/login">Đăng nhập</a></p>{% endif %}
       <p id="heroDescription" data-about="Theo dõi PM2.5 và khám phá dự báo từ dữ liệu quan trắc lịch sử." data-forecast="Quan trắc và dự báo PM2.5 từ phiên mô phỏng hiện tại." data-history="Đối chiếu dự báo với số đo tại cùng trạm và giờ mục tiêu." data-evaluation="So sánh sai số, khả năng phát hiện vượt ngưỡng và chất lượng dữ liệu.">{{ {
         'about': 'Theo dõi PM2.5 và khám phá dự báo từ dữ liệu quan trắc lịch sử.',
         'forecast': 'Quan trắc và dự báo PM2.5 từ phiên mô phỏng hiện tại.',
         'history': 'Đối chiếu dự báo với số đo tại cùng trạm và giờ mục tiêu.',
         'evaluation': 'So sánh sai số, khả năng phát hiện vượt ngưỡng và chất lượng dữ liệu.'
       }[page] }}</p>
-      <a class="hero-action" href="/forecast"{% if page != "about" %} hidden{% endif %}>Xem dự báo <span aria-hidden="true">→</span></a>
+      <a class="hero-action" href="{% if guest %}/guest{% endif %}/forecast"{% if page != "about" %} hidden{% endif %}>{{ 'Truy cập khách' if guest else 'Xem dự báo' }} <span aria-hidden="true">→</span></a>
       <span id="connection" role="status"{% if page == "about" %} hidden{% endif %}>Đang kết nối…</span>
     </header>
     <main data-page="{{ page }}">
@@ -250,14 +251,14 @@
         <section class="panel">
           <h2>Đánh giá và minh chứng</h2>
           <p>Tập đánh giá được tách theo thứ tự thời gian. <strong>MAE</strong> là sai số tuyệt đối trung bình. <strong>RMSE</strong> nhấn mạnh các sai số lớn. Hai chỉ số dùng cùng đơn vị µg/m³.</p>
-          <p>Trong <a href="https://github.com/Kazuo2810/DA3-air-quality-forecast/blob/main/docs/architecture.md">báo cáo thực nghiệm</a>, MAE của Random Forest ở mốc 3 và 6 giờ lần lượt là <strong>24,24</strong> và <strong>36,39</strong>. Ridge có RMSE thấp hơn ở cả hai mốc. Trang <a href="/evaluation">Đánh giá</a> hiển thị cả hai chỉ số và số mẫu.</p>
+          <p>Trong <a href="https://github.com/Kazuo2810/DA3-air-quality-forecast/blob/main/docs/architecture.md">báo cáo thực nghiệm</a>, MAE của Random Forest ở mốc 3 và 6 giờ lần lượt là <strong>24,24</strong> và <strong>36,39</strong>. Ridge có RMSE thấp hơn ở cả hai mốc. Trang <a href="{% if guest %}/guest{% endif %}/evaluation">Đánh giá</a> hiển thị cả hai chỉ số và số mẫu.</p>
         </section>
         <section class="panel">
           <h2>Cách sử dụng dashboard</h2>
           <ol>
-            <li>Mở <a href="/forecast">Dự báo</a>, chọn trạm, mô hình và mốc thời gian. Xem bản đồ PM2.5 hoặc chọn hai trạm để đối chiếu trên cùng biểu đồ.</li>
+            <li>Mở <a href="{% if guest %}/guest{% endif %}/forecast">Dự báo</a>, chọn trạm, mô hình và mốc thời gian. Xem bản đồ PM2.5 hoặc chọn hai trạm để đối chiếu trên cùng biểu đồ.</li>
             <li>Dùng <strong>Dự báo rồi mở đáp án</strong> để xem một dự báo lịch sử trước khi mở số đo tại giờ mục tiêu.</li>
-            <li>Đặt ngưỡng mô phỏng, xem số lượt cảnh báo đúng, báo nhầm và bỏ sót trong <a href="/evaluation">Đánh giá</a>, hoặc mở <a href="/history">Lịch sử</a> để tra lại dự báo.</li>
+            <li>Đặt ngưỡng mô phỏng, xem số lượt cảnh báo đúng, báo nhầm và bỏ sót trong <a href="{% if guest %}/guest{% endif %}/evaluation">Đánh giá</a>,{% if not guest %} hoặc mở <a href="/history">Lịch sử</a>{% endif %} để tra lại dự báo.</li>
           </ol>
         </section>
         <section class="panel">

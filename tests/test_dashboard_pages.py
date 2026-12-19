@@ -35,4 +35,31 @@ def test_dashboard_pages_require_login(monkeypatch, path):
     response = TestClient(main.app).get(path, follow_redirects=False)
 
     assert response.status_code == 303
-    assert response.headers["location"] == "/login"
+    assert response.headers["location"] == ("/guest" if path == "/" else "/login")
+
+
+@pytest.mark.parametrize("path", ["/guest", "/guest/forecast", "/guest/evaluation"])
+def test_guest_dashboard_skips_session_and_history(monkeypatch, path):
+    async def unexpected_session(*args):
+        pytest.fail("Guest pages must not restore an account")
+
+    monkeypatch.setattr(main, "current_user", unexpected_session)
+    response = TestClient(main.app).get(path)
+    assert response.status_code == 200
+    assert 'href="/history"' not in response.text
+    assert 'href="/guest/forecast"' in response.text
+    assert "Không lưu lịch sử" in response.text
+
+
+@pytest.mark.parametrize("hours", ["1", "3", "6"])
+def test_guest_forecasts_are_transient(monkeypatch, hours):
+    async def predict(key, *, persist):
+        assert persist is False
+        return {"key": key}
+
+    monkeypatch.setattr(main, "default_model_key", lambda: "default")
+    monkeypatch.setattr(main, "alternative_forecast", predict)
+    monkeypatch.setattr(main, "direct_forecast", predict)
+    response = TestClient(main.app).get("/api/guest/forecasts/latest",
+                                        params={"model": "other", "hours": hours})
+    assert response.json() == {"key": "other" if hours == "1" else int(hours)}
