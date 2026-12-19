@@ -465,7 +465,7 @@ $("compareModels").onclick = async () => {
   comparisonPending = !guestMode && items.length > 0;
   renderComparison();
   setText("compareStatus", (items.length ? "Dự báo tới " + observationTime(items[0].forecast_time) +
-   (guestMode ? ". Không lưu kết quả so sánh." : ". Thực đo sẽ tự bổ sung khi đến đúng giờ trong cùng phiên.") : "Chưa nhận được dự báo.") +
+   (guestMode ? "." : ". Thực đo sẽ tự bổ sung khi đến đúng giờ trong cùng phiên.") : "Chưa nhận được dự báo.") +
    (unavailable.length ? " API chưa phản hồi: " + unavailable.join(", ") + "." : ""));
   await updateComparison();
  } catch {
