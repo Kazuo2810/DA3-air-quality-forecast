@@ -48,7 +48,8 @@ def test_guest_dashboard_skips_session_and_history(monkeypatch, path):
     assert response.status_code == 200
     assert 'href="/history"' not in response.text
     assert 'href="/guest/forecast"' in response.text
-    assert "Không lưu lịch sử" in response.text
+    assert "Chế độ khách" in response.text
+    assert "Không lưu lịch sử" not in response.text
 
 
 @pytest.mark.parametrize("hours", ["1", "3", "6"])
