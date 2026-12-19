@@ -48,7 +48,7 @@
     <header class="page-hero">
       <small>BẮC KINH &nbsp;·&nbsp; 12 TRẠM QUAN TRẮC</small>
       <h1>{{ "Chất lượng không khí Bắc Kinh" if page == "about" else title }}</h1>
-      {% if guest %}<p>Chế độ khách · Không lưu lịch sử dự báo · <a href="/oauth/login">Đăng nhập</a></p>{% endif %}
+      {% if guest %}<p>Chế độ khách · <a href="/oauth/login">Đăng nhập</a></p>{% endif %}
       <p id="heroDescription" data-about="Theo dõi PM2.5 và khám phá dự báo từ dữ liệu quan trắc lịch sử." data-forecast="Quan trắc và dự báo PM2.5 từ phiên mô phỏng hiện tại." data-history="Đối chiếu dự báo với số đo tại cùng trạm và giờ mục tiêu." data-evaluation="So sánh sai số, khả năng phát hiện vượt ngưỡng và chất lượng dữ liệu.">{{ {
         'about': 'Theo dõi PM2.5 và khám phá dự báo từ dữ liệu quan trắc lịch sử.',
         'forecast': 'Quan trắc và dự báo PM2.5 từ phiên mô phỏng hiện tại.',
